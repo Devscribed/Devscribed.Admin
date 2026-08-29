@@ -18,6 +18,7 @@ import {
 /** The order the dashboard lists member groups in. */
 export const MEMBER_GROUP_ORDER: MemberType[] = [
   MemberType.Billable,
+  MemberType.Covered,
   MemberType.Unbillable,
   MemberType.Supporting,
   MemberType.Bench,

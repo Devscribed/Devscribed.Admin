@@ -31,12 +31,13 @@ Each member has the following fields.
 
 ## 1.1 Member Type
 
-One of the four member kinds defined in [01-summary.md](01-summary.md):
+One of the five member kinds defined in [01-summary.md](01-summary.md):
 
 1. **Billable** — we charge a client for their hours.
-2. **Unbillable** — not charged for by design; helps across many projects at once.
-3. **Supporting** — helps the business run but is not directly involved in software development (accounting, legal, HR, sales, etc).
-4. **Bench** — temporarily without a project, but is a billable member by nature.
+2. **Covered** — we charge for them but only to cover break even price.
+3. **Unbillable** — not charged for by design; helps across many projects at once.
+4. **Supporting** — helps the business run but is not directly involved in software development (accounting, legal, HR, sales, etc).
+5. **Bench** — temporarily without a project, but is a billable member by nature.
 
 Member Type is a stored field and is set explicitly when creating or editing a member. Moving a member on or off a project does not change their Member Type automatically.
 

@@ -3,6 +3,8 @@
  */
 export enum MemberType {
   Billable = 'BILLABLE',
+  /** Charged for, but only enough to cover the break-even price. */
+  Covered = 'COVERED',
   Unbillable = 'UNBILLABLE',
   Supporting = 'SUPPORTING',
   Bench = 'BENCH',
@@ -33,6 +35,7 @@ export enum BudgetingModel {
 
 export const MEMBER_TYPE_LABELS: Record<MemberType, string> = {
   [MemberType.Billable]: 'Billable',
+  [MemberType.Covered]: 'Covered',
   [MemberType.Unbillable]: 'Unbillable',
   [MemberType.Supporting]: 'Supporting',
   [MemberType.Bench]: 'Bench',

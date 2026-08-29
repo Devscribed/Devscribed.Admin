@@ -154,3 +154,18 @@ test('accepts a salary that binary floating point rounds badly', async ({
     '$16.99',
   );
 });
+
+test('offers Covered as a member type', async ({ page }) => {
+  await page.goto('/members');
+
+  await page.getByTestId('add-member').click();
+  await page.getByLabel('First name').fill('Covered');
+  await page.getByLabel('Last name').fill('Person');
+  await page.getByLabel('Member type').selectOption('COVERED');
+  await page.getByLabel('Monthly salary (USD)').fill('2000');
+  await page.getByTestId('save-member').click();
+
+  await expect(page.getByRole('row', { name: /Covered Person/ })).toContainText(
+    'Covered',
+  );
+});

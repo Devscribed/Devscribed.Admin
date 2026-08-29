@@ -6,9 +6,10 @@ The dashboard should show every member and their salary. It also should show all
 
 It should be a read-only list of all employees with their names and salaries on the left of the page. It should be divided into multiple groups: 
 1. Billable Members
-2. Unbillable Members
-3. Supporting Members
-4. Bench 
+2. Covered Members
+3. Unbillable Members
+4. Supporting Members
+5. Bench 
 
 Each group should have total cost of all salaries in the group and counter of all members in that group. 
 

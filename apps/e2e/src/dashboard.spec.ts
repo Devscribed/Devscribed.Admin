@@ -188,7 +188,7 @@ test('every member starts checked and counted', async ({ page, request }) => {
   for (let i = 0; i < 5; i += 1) {
     await expect(boxes.nth(i)).toBeChecked();
   }
-  await expect(page.getByTestId('include-all')).toHaveCount(0);
+  await expect(page.getByTestId('include-all-members')).toHaveCount(0);
 });
 
 test('unchecking a member removes them from every calculation', async ({
@@ -240,7 +240,7 @@ test('an excluded member stays listed so they can be brought back', async ({
 
   await box.check();
   await expect(page.getByTestId('members-total')).toContainText('$15,000.00');
-  await expect(page.getByTestId('include-all')).toHaveCount(0);
+  await expect(page.getByTestId('include-all-members')).toHaveCount(0);
 });
 
 test('include all clears every exclusion at once', async ({ page, request }) => {
@@ -255,7 +255,7 @@ test('include all clears every exclusion at once', async ({ page, request }) => 
     .uncheck();
   await expect(page.getByTestId('members-total')).toContainText('$7,000.00');
 
-  await page.getByTestId('include-all').click();
+  await page.getByTestId('include-all-members').click();
   await expect(page.getByTestId('members-total')).toContainText('$15,000.00');
   await expect(page.getByTestId('stat-members')).not.toContainText('excluded');
 });
@@ -281,5 +281,178 @@ test('exclusions survive a reload but never reach the member record', async ({
   await expect(page.getByTestId('stat-members')).toContainText('5');
 
   await page.goto('/dashboard');
-  await page.getByTestId('include-all').click();
+  await page.getByTestId('include-all-members').click();
+});
+
+test('unchecking a monthly expense removes it from the totals', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+
+  await page
+    .getByRole('checkbox', { name: 'Include Office in calculations' })
+    .uncheck();
+
+  // Monthly drops from 2000 to 500, so all expenses drop from 2500 to 1000.
+  await expect(page.getByTestId('monthly-total')).toContainText('$500.00');
+  await expect(page.getByTestId('expenses-total')).toContainText('$1,000.00');
+  await expect(page.getByTestId('stat-expenses')).toContainText('$1,000.00');
+
+  // Profit rises by the same 1500: 25000 - 15000 - 1000.
+  await expect(page.getByTestId('profit-value')).toContainText('$9,000.00');
+
+  // It stays listed so it can be brought back.
+  await expect(page.getByTestId('expenses-panel')).toContainText('Office');
+});
+
+test('unchecking a project removes its revenue from the totals', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+
+  await page
+    .getByRole('checkbox', { name: 'Include New Dream in calculations' })
+    .uncheck();
+
+  // Revenue drops from 25000 to 5000.
+  await expect(page.getByTestId('revenue-total')).toContainText('$5,000.00');
+  // 5000 - 15000 - 2500 is a loss.
+  await expect(page.getByTestId('profit-value')).toContainText('-$12,500.00');
+  await expect(page.getByTestId('profit-value')).toContainText('Loss');
+
+  await expect(page.getByTestId('projects-panel')).toContainText('New Dream');
+});
+
+test('each panel clears only its own exclusions', async ({ page, request }) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+
+  await page
+    .getByRole('checkbox', { name: 'Include Ada Lovelace in calculations' })
+    .uncheck();
+  await page
+    .getByRole('checkbox', { name: 'Include Office in calculations' })
+    .uncheck();
+  await page
+    .getByRole('checkbox', { name: 'Include New Dream in calculations' })
+    .uncheck();
+
+  await expect(page.getByTestId('include-all-members')).toContainText('1');
+  await expect(page.getByTestId('include-all-expenses')).toContainText('1');
+  await expect(page.getByTestId('include-all-projects')).toContainText('1');
+
+  await page.getByTestId('include-all-expenses').click();
+
+  // Only the expenses came back.
+  await expect(page.getByTestId('monthly-total')).toContainText('$2,000.00');
+  await expect(page.getByTestId('include-all-expenses')).toHaveCount(0);
+  await expect(page.getByTestId('include-all-members')).toContainText('1');
+  await expect(page.getByTestId('include-all-projects')).toContainText('1');
+});
+
+test('expense and project exclusions survive a reload', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+
+  await page
+    .getByRole('checkbox', { name: 'Include Office in calculations' })
+    .uncheck();
+  await page
+    .getByRole('checkbox', { name: 'Include Xeela in calculations' })
+    .uncheck();
+  await page.reload();
+
+  await expect(page.getByTestId('monthly-total')).toContainText('$500.00');
+  await expect(page.getByTestId('revenue-total')).toContainText('$20,000.00');
+
+  // And they changed nothing about the records themselves.
+  await page.goto('/expenses');
+  await expect(page.getByTestId('monthly-total')).toContainText('$2,000.00');
+  await page.goto('/projects');
+  await expect(page.getByTestId('stat-revenue')).toContainText('$25,000.00');
+});
+
+test('shows a member their project, and nothing when unassigned', async ({
+  page,
+  request,
+}) => {
+  const project = await seedProject(request, 'New Dream', 20000);
+  await seedMember(request, {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    monthlySalary: 5000,
+    projectId: project.id,
+  });
+  await seedMember(request, {
+    firstName: 'Grace',
+    lastName: 'Hopper',
+    monthlySalary: 2000,
+  });
+  await page.goto('/dashboard');
+
+  const assigned = page
+    .getByTestId('members-panel')
+    .getByRole('listitem')
+    .filter({ hasText: 'Ada Lovelace' });
+  await expect(assigned).toContainText('New Dream');
+
+  const unassigned = page
+    .getByTestId('members-panel')
+    .getByRole('listitem')
+    .filter({ hasText: 'Grace Hopper' });
+  await expect(unassigned).not.toContainText('New Dream');
+  // No placeholder for someone with no project: the row just carries the name.
+  await expect(unassigned).toContainText('Grace Hopper');
+});
+
+test('groups covered members in their own group, after billable', async ({
+  page,
+  request,
+}) => {
+  await seedMember(request, {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    memberType: 'BILLABLE',
+    monthlySalary: 5000,
+  });
+  await seedMember(request, {
+    firstName: 'Grace',
+    lastName: 'Hopper',
+    memberType: 'COVERED',
+    monthlySalary: 2000,
+  });
+  await seedMember(request, {
+    firstName: 'Alan',
+    lastName: 'Turing',
+    memberType: 'COVERED',
+    monthlySalary: 1500,
+  });
+  await page.goto('/dashboard');
+
+  const covered = page.getByTestId('group-COVERED');
+  await expect(covered).toContainText('Covered');
+  await expect(covered).toContainText('2');
+  await expect(covered).toContainText('$3,500.00');
+
+  // Covered sits between Billable and Unbillable, as the spec lists it.
+  const headings = await page
+    .getByTestId('members-panel')
+    .locator('[data-testid^="group-"]')
+    .allTextContents();
+  expect(headings[0]).toContain('Billable');
+  expect(headings[1]).toContain('Covered');
+  expect(headings[2]).toContain('Unbillable');
+
+  // And it counts toward the overall totals like any other group.
+  await expect(page.getByTestId('members-total')).toContainText(
+    'All members (3)',
+  );
+  await expect(page.getByTestId('members-total')).toContainText('$8,500.00');
 });

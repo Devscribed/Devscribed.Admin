@@ -1,29 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { MemberType, type ExpenseDto, type MemberDto, type ProjectDto } from 'shared';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  ExpenseKind,
+  MemberType,
+  type ExpenseDto,
+  type MemberDto,
+  type ProjectDto,
+} from 'shared';
 import { api, usd } from '../_lib/api';
 import { computeTotals, groupMembers } from '../_lib/dashboard';
+import {
+  pruneExclusions,
+  useExclusions,
+  type ExclusionKind,
+} from '../_lib/exclusions';
 import { StatRow, StatTile } from '../_components/StatTile';
 import styles from './dashboard.module.scss';
-
-const EXCLUDED_STORAGE_KEY = 'devscribed-admin.dashboard.excluded-members';
-
-/**
- * Excluding someone is a what-if on this page only: it is never sent to the
- * API and changes nothing about the member record. Keeping it in localStorage
- * means a refresh does not silently drop the scenario being modelled.
- */
-function persistExcluded(ids: ReadonlySet<string>): void {
-  try {
-    window.localStorage.setItem(
-      EXCLUDED_STORAGE_KEY,
-      JSON.stringify([...ids]),
-    );
-  } catch {
-    // Storage being unavailable must not break the toggle itself.
-  }
-}
 
 export default function DashboardPage() {
   const [members, setMembers] = useState<MemberDto[]>([]);
@@ -31,7 +24,7 @@ export default function DashboardPage() {
   const [expenses, setExpenses] = useState<ExpenseDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const { excluded, toggle, includeAll } = useExclusions();
 
   const load = useCallback(async () => {
     try {
@@ -57,38 +50,6 @@ export default function DashboardPage() {
     void load();
   }, [load]);
 
-  // Read after mount, never during render: these pages are prerendered and
-  // localStorage does not exist at build time.
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(EXCLUDED_STORAGE_KEY);
-      if (stored) {
-        setExcluded(new Set(JSON.parse(stored) as string[]));
-      }
-    } catch {
-      // A blocked or unreadable store just means nothing is excluded.
-    }
-  }, []);
-
-  const toggleMember = (id: string) => {
-    setExcluded((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      persistExcluded(next);
-      return next;
-    });
-  };
-
-  const includeAll = () => {
-    const empty = new Set<string>();
-    persistExcluded(empty);
-    setExcluded(empty);
-  };
-
   if (loading) {
     return (
       <div className={styles.page}>
@@ -98,19 +59,81 @@ export default function DashboardPage() {
     );
   }
 
-  // Stale ids (a member deleted since) must not count as exclusions.
-  const activeExcluded = new Set(
-    members.filter((member) => excluded.has(member.id)).map((m) => m.id),
-  );
-  const includedMembers = members.filter(
-    (member) => !activeExcluded.has(member.id),
-  );
+  const excludedMembers = pruneExclusions(members, excluded.members);
+  const excludedExpenses = pruneExclusions(expenses, excluded.expenses);
+  const excludedProjects = pruneExclusions(projects, excluded.projects);
 
-  const groups = groupMembers(members, activeExcluded);
-  const totals = computeTotals(includedMembers, projects, expenses);
+  const includedMembers = members.filter((m) => !excludedMembers.has(m.id));
+  const includedExpenses = expenses.filter((e) => !excludedExpenses.has(e.id));
+  const includedProjects = projects.filter((p) => !excludedProjects.has(p.id));
+
+  const groups = groupMembers(members, excludedMembers);
+  const totals = computeTotals(
+    includedMembers,
+    includedProjects,
+    includedExpenses,
+  );
   const billable =
     groups.find((group) => group.type === MemberType.Billable)?.count ?? 0;
-  const excludedCount = activeExcluded.size;
+
+  // Listed in full so an excluded row can be brought back; every number above
+  // comes from the included set only.
+  const monthlyExpenses = expenses.filter(
+    (expense) => expense.kind === ExpenseKind.Monthly,
+  );
+
+  const panelHeader = (title: string, kind: ExclusionKind, count: number) => (
+    <div className={styles.panelHeader}>
+      <h2 className={styles.cardTitle}>{title}</h2>
+      {count > 0 ? (
+        <button
+          type="button"
+          className={styles.includeAll}
+          onClick={() => includeAll(kind)}
+          data-testid={`include-all-${kind}`}
+        >
+          {count} excluded &middot; include all
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const toggleRow = ({
+    kind,
+    id,
+    isExcluded,
+    label,
+    note,
+    amount,
+    ariaLabel,
+  }: {
+    kind: ExclusionKind;
+    id: string;
+    isExcluded: boolean;
+    label: string;
+    /** Secondary detail shown after the label, e.g. a member's project. */
+    note?: string | null;
+    amount: ReactNode;
+    ariaLabel: string;
+  }) => (
+    <li
+      key={id}
+      className={isExcluded ? `${styles.row} ${styles.excludedRow}` : styles.row}
+    >
+      <label className={styles.memberLabel}>
+        <input
+          type="checkbox"
+          className={styles.checkbox}
+          checked={!isExcluded}
+          onChange={() => toggle(kind, id)}
+          aria-label={ariaLabel}
+        />
+        <span className={styles.rowLabel}>{label}</span>
+        {note ? <span className={styles.rowNote}>{note}</span> : null}
+      </label>
+      <span className={styles.amount}>{amount}</span>
+    </li>
+  );
 
   return (
     <div className={styles.page}>
@@ -128,8 +151,8 @@ export default function DashboardPage() {
           value={String(totals.memberCount)}
           testId="stat-members"
           hint={
-            excludedCount > 0
-              ? `${billable} billable · ${excludedCount} excluded`
+            excludedMembers.size > 0
+              ? `${billable} billable · ${excludedMembers.size} excluded`
               : `${billable} billable`
           }
         />
@@ -151,19 +174,7 @@ export default function DashboardPage() {
 
       <div className={styles.columns}>
         <section className={styles.card} data-testid="members-panel">
-          <div className={styles.panelHeader}>
-            <h2 className={styles.cardTitle}>Members</h2>
-            {excludedCount > 0 ? (
-              <button
-                type="button"
-                className={styles.includeAll}
-                onClick={includeAll}
-                data-testid="include-all"
-              >
-                {excludedCount} excluded &middot; include all
-              </button>
-            ) : null}
-          </div>
+          {panelHeader('Members', 'members', excludedMembers.size)}
 
           {groups.map((group) => (
             <div key={group.type} className={styles.group}>
@@ -181,35 +192,17 @@ export default function DashboardPage() {
                 <p className={styles.groupEmpty}>None</p>
               ) : (
                 <ul className={styles.list}>
-                  {group.members.map((member) => {
-                    const isExcluded = activeExcluded.has(member.id);
-                    return (
-                      <li
-                        key={member.id}
-                        className={
-                          isExcluded
-                            ? `${styles.row} ${styles.excludedRow}`
-                            : styles.row
-                        }
-                      >
-                        <label className={styles.memberLabel}>
-                          <input
-                            type="checkbox"
-                            className={styles.checkbox}
-                            checked={!isExcluded}
-                            onChange={() => toggleMember(member.id)}
-                            aria-label={`Include ${member.firstName} ${member.lastName} in calculations`}
-                          />
-                          <span>
-                            {member.firstName} {member.lastName}
-                          </span>
-                        </label>
-                        <span className={styles.amount}>
-                          {usd.format(member.monthlySalary)}
-                        </span>
-                      </li>
-                    );
-                  })}
+                  {group.members.map((member) =>
+                    toggleRow({
+                      kind: 'members',
+                      id: member.id,
+                      isExcluded: excludedMembers.has(member.id),
+                      label: `${member.firstName} ${member.lastName}`,
+                      note: member.project?.name ?? null,
+                      amount: usd.format(member.monthlySalary),
+                      ariaLabel: `Include ${member.firstName} ${member.lastName} in calculations`,
+                    }),
+                  )}
                 </ul>
               )}
             </div>
@@ -225,20 +218,22 @@ export default function DashboardPage() {
 
         <div className={styles.rightColumn}>
           <section className={styles.card} data-testid="expenses-panel">
-            <h2 className={styles.cardTitle}>Expenses</h2>
+            {panelHeader('Expenses', 'expenses', excludedExpenses.size)}
 
-            {totals.monthlyExpenses.length === 0 ? (
+            {monthlyExpenses.length === 0 ? (
               <p className={styles.groupEmpty}>No monthly expenses yet</p>
             ) : (
               <ul className={styles.list}>
-                {totals.monthlyExpenses.map((expense) => (
-                  <li key={expense.id} className={styles.row}>
-                    <span>{expense.name}</span>
-                    <span className={styles.amount}>
-                      {usd.format(expense.cost)}
-                    </span>
-                  </li>
-                ))}
+                {monthlyExpenses.map((expense) =>
+                  toggleRow({
+                    kind: 'expenses',
+                    id: expense.id,
+                    isExcluded: excludedExpenses.has(expense.id),
+                    label: expense.name,
+                    amount: usd.format(expense.cost),
+                    ariaLabel: `Include ${expense.name} in calculations`,
+                  }),
+                )}
               </ul>
             )}
 
@@ -271,24 +266,27 @@ export default function DashboardPage() {
           </section>
 
           <section className={styles.card} data-testid="projects-panel">
-            <h2 className={styles.cardTitle}>Projects</h2>
+            {panelHeader('Projects', 'projects', excludedProjects.size)}
 
             {projects.length === 0 ? (
               <p className={styles.groupEmpty}>No projects yet</p>
             ) : (
               <ul className={styles.list}>
-                {projects.map((project) => (
-                  <li key={project.id} className={styles.row}>
-                    <span>{project.name}</span>
-                    <span className={styles.amount}>
-                      {project.revenue === null ? (
+                {projects.map((project) =>
+                  toggleRow({
+                    kind: 'projects',
+                    id: project.id,
+                    isExcluded: excludedProjects.has(project.id),
+                    label: project.name,
+                    amount:
+                      project.revenue === null ? (
                         <span className={styles.muted}>&mdash;</span>
                       ) : (
                         usd.format(project.revenue)
-                      )}
-                    </span>
-                  </li>
-                ))}
+                      ),
+                    ariaLabel: `Include ${project.name} in calculations`,
+                  }),
+                )}
               </ul>
             )}
 

@@ -307,3 +307,18 @@
 .excludedRow .amount {
   text-decoration: line-through;
 }
+
+.rowLabel {
+  white-space: nowrap;
+}
+
+// The member's project, shown after their name. Muted and shrinkable so a long
+// project name gives way rather than pushing the salary out of the row.
+.rowNote {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: $color-text-subtle;
+}
