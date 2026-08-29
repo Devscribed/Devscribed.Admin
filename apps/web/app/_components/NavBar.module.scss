@@ -1,0 +1,54 @@
+@use '../_styles/variables' as *;
+@use '../_styles/mixins' as *;
+
+.bar {
+  background: $color-surface;
+  border-bottom: 1px solid $color-border;
+}
+
+.inner {
+  max-width: $content-width;
+  margin: 0 auto;
+  padding: 0 $space-5;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.nav {
+  display: flex;
+  gap: $space-1;
+}
+
+.link {
+  padding: $space-2 $space-3;
+  font-size: 14px;
+  color: $color-text-muted;
+  text-decoration: none;
+  border-radius: $radius-md;
+
+  &:hover {
+    background: $color-bg;
+    color: $color-text;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.active {
+  color: $color-accent;
+  background: $color-accent-soft;
+
+  &:hover {
+    background: $color-accent-soft;
+    color: $color-accent;
+  }
+}

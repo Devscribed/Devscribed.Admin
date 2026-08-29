@@ -1,0 +1,29 @@
+@use '../_styles/variables' as *;
+@use '../_styles/mixins' as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: $color-text-muted;
+}
+
+.field :global(input),
+.field :global(select) {
+  @include control;
+}
+
+.hint {
+  font-size: 12px;
+  color: $color-text-subtle;
+}
+
+.error {
+  font-size: 12px;
+  color: $color-danger;
+}

@@ -1,0 +1,14 @@
+{
+  "name": "web",
+  "version": "0.0.1",
+  "private": true,
+  "dependencies": {
+    "next": "~16.1.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "shared": "workspace:*"
+  },
+  "devDependencies": {
+    "sass": "1.97.2"
+  }
+}

@@ -1,0 +1,67 @@
+@use '../_styles/variables' as *;
+@use '../_styles/mixins' as *;
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  padding: $space-2 $space-4;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: $radius-md;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.primary {
+  background: $color-accent;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: $color-accent-hover;
+  }
+}
+
+.secondary {
+  background: $color-surface;
+  color: $color-text;
+  border-color: $color-border-strong;
+
+  &:hover:not(:disabled) {
+    background: $color-bg;
+  }
+}
+
+.ghost {
+  background: transparent;
+  color: $color-text-muted;
+  padding: $space-1 $space-2;
+
+  &:hover:not(:disabled) {
+    background: $color-bg;
+    color: $color-text;
+  }
+}
+
+.danger {
+  background: $color-danger;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: $color-danger-hover;
+  }
+}
