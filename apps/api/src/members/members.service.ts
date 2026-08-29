@@ -18,7 +18,9 @@ export class MembersService {
   async findAll(): Promise<MemberDto[]> {
     const rows = await this.members.find({
       relations: { project: true },
-      order: { lastName: 'ASC', firstName: 'ASC' },
+      // Highest paid first. Name is the tie-break so equal salaries keep a
+      // stable, predictable order rather than whatever the database returns.
+      order: { monthlySalary: 'DESC', lastName: 'ASC', firstName: 'ASC' },
     });
     return rows.map((row) => this.toDto(row));
   }

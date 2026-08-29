@@ -62,3 +62,53 @@ test('deletes a project', async ({ page }) => {
 
   await expect(page.getByText('No projects yet')).toBeVisible();
 });
+
+test('leaves revenue empty by default', async ({ page }) => {
+  await page.getByTestId('add-project').click();
+  await page.getByLabel('Name', { exact: true }).fill('No Revenue Yet');
+  await page.getByTestId('save-project').click();
+
+  const row = page.getByRole('row', { name: /No Revenue Yet/ });
+  await expect(row).toBeVisible();
+  // An unset revenue shows a dash, never $0.00: "not known" must stay
+  // distinguishable from "genuinely zero".
+  await expect(row).not.toContainText('$0.00');
+  await expect(row).toContainText('\u2014');
+});
+
+test('stores a revenue and shows it formatted', async ({ page }) => {
+  await page.getByTestId('add-project').click();
+  await page.getByLabel('Name', { exact: true }).fill('Xeela');
+  await page.getByLabel('Revenue (USD)').fill('12860');
+  await page.getByTestId('save-project').click();
+
+  await expect(page.getByRole('row', { name: /Xeela/ })).toContainText(
+    '$12,860.00',
+  );
+});
+
+test('rejects a negative revenue', async ({ page }) => {
+  await page.getByTestId('add-project').click();
+  await page.getByLabel('Name', { exact: true }).fill('Bad Revenue');
+  await page.getByLabel('Revenue (USD)').fill('-5');
+  await page.getByTestId('save-project').click();
+
+  await expect(page.getByText('Revenue cannot be negative')).toBeVisible();
+});
+
+test('edits the revenue of an existing project', async ({ page }) => {
+  await page.getByTestId('add-project').click();
+  await page.getByLabel('Name', { exact: true }).fill('Stratagon');
+  await page.getByTestId('save-project').click();
+  await expect(page.getByRole('row', { name: /Stratagon/ })).toContainText(
+    '\u2014',
+  );
+
+  await page.getByRole('button', { name: 'Edit Stratagon' }).click();
+  await page.getByLabel('Revenue (USD)').fill('15000');
+  await page.getByTestId('save-project').click();
+
+  await expect(page.getByRole('row', { name: /Stratagon/ })).toContainText(
+    '$15,000.00',
+  );
+});

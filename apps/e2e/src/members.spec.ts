@@ -27,7 +27,7 @@ test('creates a member and assigns them to a project', async ({
   await page.getByLabel('Project').selectOption({ label: 'Acme Platform' });
   await page.getByTestId('save-member').click();
 
-  const row = page.getByRole('row', { name: /Lovelace, Ada/ });
+  const row = page.getByRole('row', { name: /Ada Lovelace/ });
   await expect(row).toBeVisible();
   await expect(row).toContainText('Billable');
   await expect(row).toContainText('US Employee');
@@ -49,7 +49,7 @@ test('creates a member with no budgeting model and no project', async ({
   await page.getByLabel('Monthly salary (USD)').fill('4200');
   await page.getByTestId('save-member').click();
 
-  const row = page.getByRole('row', { name: /Hopper, Grace/ });
+  const row = page.getByRole('row', { name: /Grace Hopper/ });
   await expect(row).toBeVisible();
   await expect(row).toContainText('Supporting');
   await expect(row).toContainText('Unassigned');
@@ -76,7 +76,7 @@ test('edits a member and clears their project', async ({ page, request }) => {
   await page.getByLabel('Monthly salary (USD)').fill('9500');
   await page.getByLabel('Project').selectOption({ label: 'Acme Platform' });
   await page.getByTestId('save-member').click();
-  await expect(page.getByRole('row', { name: /Lovelace, Ada/ })).toContainText(
+  await expect(page.getByRole('row', { name: /Ada Lovelace/ })).toContainText(
     'Acme Platform',
   );
 
@@ -86,7 +86,7 @@ test('edits a member and clears their project', async ({ page, request }) => {
   await page.getByLabel('Project').selectOption('');
   await page.getByTestId('save-member').click();
 
-  const row = page.getByRole('row', { name: /Lovelace, Ada/ });
+  const row = page.getByRole('row', { name: /Ada Lovelace/ });
   await expect(row).toContainText('Bench');
   await expect(row).toContainText('Unassigned');
   await expect(row).toContainText('$9,800.00');
@@ -100,7 +100,7 @@ test('deletes a member', async ({ page }) => {
   await page.getByLabel('Last name').fill('Person');
   await page.getByLabel('Monthly salary (USD)').fill('100');
   await page.getByTestId('save-member').click();
-  await expect(page.getByRole('row', { name: /Person, Temp/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Temp Person/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Delete Temp Person' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
@@ -121,7 +121,7 @@ test('deleting a project unassigns its members but keeps them', async ({
   await page.getByLabel('Monthly salary (USD)').fill('9500');
   await page.getByLabel('Project').selectOption({ label: 'Acme Platform' });
   await page.getByTestId('save-member').click();
-  await expect(page.getByRole('row', { name: /Lovelace, Ada/ })).toContainText(
+  await expect(page.getByRole('row', { name: /Ada Lovelace/ })).toContainText(
     'Acme Platform',
   );
 
@@ -134,7 +134,7 @@ test('deleting a project unassigns its members but keeps them', async ({
   await expect(page.getByText('No projects yet')).toBeVisible();
 
   await page.goto('/members');
-  const row = page.getByRole('row', { name: /Lovelace, Ada/ });
+  const row = page.getByRole('row', { name: /Ada Lovelace/ });
   await expect(row).toBeVisible();
   await expect(row).toContainText('Unassigned');
 });

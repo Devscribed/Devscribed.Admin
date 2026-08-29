@@ -3,12 +3,15 @@ import type { BudgetingModel, EmploymentType, MemberType } from './enums';
 export interface ProjectDto {
   id: string;
   name: string;
+  /** Monthly revenue in USD. Null when it has not been set. */
+  revenue: number | null;
   /** Number of members currently assigned to this project. */
   memberCount: number;
 }
 
 export interface ProjectInput {
   name: string;
+  revenue: number | null;
 }
 
 /** The project as embedded in a member record. */

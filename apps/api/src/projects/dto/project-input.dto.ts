@@ -1,4 +1,13 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import type { ProjectInput } from 'shared';
 
@@ -8,4 +17,15 @@ export class ProjectInputDto implements ProjectInput {
   @IsNotEmpty({ message: 'Name is required' })
   @MaxLength(200)
   name!: string;
+
+  /** Monthly revenue in USD. Optional: empty until someone fills it in. */
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'Revenue must be a number with at most 2 decimals' },
+  )
+  @Min(0, { message: 'Revenue cannot be negative' })
+  @Max(999_999_999.99)
+  @IsOptional()
+  revenue: number | null = null;
 }

@@ -83,10 +83,20 @@ Each project has the following fields.
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | Name | text | yes | Unique across projects |
+| Revenue | decimal, USD | no | See 2.1 |
 
-## 2.1 Operations
+## 2.1 Revenue
+
+Monthly revenue for the project, in USD. Zero or greater, two decimal places.
+
+The field is optional and **empty by default** — a project with no revenue
+recorded shows an empty value rather than zero, so "not known yet" stays
+distinguishable from "genuinely zero". In this step the figure is stored and
+displayed only; no profitability is calculated from it.
+
+## 2.2 Operations
 
 1. **Add** a project.
-2. **Edit** a project's name.
+2. **Edit** a project's name and revenue.
 3. **Delete** a project. Any members assigned to it become unassigned; members are never deleted along with a project.
 4. **List** all projects.

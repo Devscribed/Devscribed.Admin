@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { ProjectDto, ProjectInput } from 'shared';
-import { api } from '../_lib/api';
+import { api, usd } from '../_lib/api';
 import { Button } from '../_components/Button';
 import { ConfirmDialog } from '../_components/ConfirmDialog';
 import styles from '../_components/Table.module.scss';
@@ -104,6 +104,7 @@ export default function ProjectsPage() {
               <thead>
                 <tr>
                   <th>Name</th>
+                  <th className={styles.numeric}>Revenue</th>
                   <th className={styles.numeric}>Members</th>
                   <th className={styles.actions}>Actions</th>
                 </tr>
@@ -112,6 +113,13 @@ export default function ProjectsPage() {
                 {projects.map((project) => (
                   <tr key={project.id}>
                     <td>{project.name}</td>
+                    <td className={styles.numeric}>
+                      {project.revenue === null ? (
+                        <span className={styles.muted}>&mdash;</span>
+                      ) : (
+                        usd.format(project.revenue)
+                      )}
+                    </td>
                     <td className={styles.numeric}>
                       {project.memberCount > 0 ? (
                         project.memberCount

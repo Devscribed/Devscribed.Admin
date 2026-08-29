@@ -27,6 +27,7 @@ export class ProjectsService {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
+      revenue: row.revenue,
       memberCount: counts.get(row.id) ?? 0,
     }));
   }
@@ -34,9 +35,14 @@ export class ProjectsService {
   async create(input: ProjectInputDto): Promise<ProjectDto> {
     await this.assertNameIsFree(input.name);
     const saved = await this.projects.save(
-      this.projects.create({ name: input.name }),
+      this.projects.create({ name: input.name, revenue: input.revenue }),
     );
-    return { id: saved.id, name: saved.name, memberCount: 0 };
+    return {
+      id: saved.id,
+      name: saved.name,
+      revenue: saved.revenue,
+      memberCount: 0,
+    };
   }
 
   async update(id: string, input: ProjectInputDto): Promise<ProjectDto> {
@@ -46,10 +52,12 @@ export class ProjectsService {
     }
     await this.assertNameIsFree(input.name, id);
     project.name = input.name;
+    project.revenue = input.revenue;
     const saved = await this.projects.save(project);
     return {
       id: saved.id,
       name: saved.name,
+      revenue: saved.revenue,
       memberCount: await this.members.count({ where: { projectId: saved.id } }),
     };
   }

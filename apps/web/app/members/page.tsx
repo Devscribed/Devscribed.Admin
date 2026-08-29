@@ -12,6 +12,7 @@ import {
 import { api, usd } from '../_lib/api';
 import { Button } from '../_components/Button';
 import { ConfirmDialog } from '../_components/ConfirmDialog';
+import { StatRow, StatTile } from '../_components/StatTile';
 import styles from '../_components/Table.module.scss';
 import { MemberFormModal } from './MemberFormModal';
 
@@ -84,17 +85,13 @@ export default function MembersPage() {
     (sum, member) => sum + member.monthlySalary,
     0,
   );
+  const assignedCount = members.filter((member) => member.project).length;
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.heading}>
           <h1 className={styles.title}>Members</h1>
-          {!loading ? (
-            <span className={styles.count}>
-              {members.length} total &middot; {usd.format(totalSalary)} per month
-            </span>
-          ) : null}
         </div>
         <Button
           variant="primary"
@@ -104,6 +101,25 @@ export default function MembersPage() {
           Add member
         </Button>
       </div>
+
+      {!loading ? (
+        <StatRow>
+          <StatTile
+            label="Members"
+            value={String(members.length)}
+            hint={
+              assignedCount > 0
+                ? `${assignedCount} on a project`
+                : 'None on a project'
+            }
+          />
+          <StatTile
+            label="Total per month"
+            value={usd.format(totalSalary)}
+            hint="Gross salaries, USD"
+          />
+        </StatRow>
+      ) : null}
 
       {error ? (
         <div className={styles.banner} role="alert">
@@ -136,7 +152,7 @@ export default function MembersPage() {
                 {members.map((member) => (
                   <tr key={member.id}>
                     <td>
-                      {member.lastName}, {member.firstName}
+                      {member.firstName} {member.lastName}
                     </td>
                     <td>{MEMBER_TYPE_LABELS[member.memberType]}</td>
                     <td>{EMPLOYMENT_TYPE_LABELS[member.employmentType]}</td>

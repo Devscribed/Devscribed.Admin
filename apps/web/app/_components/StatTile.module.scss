@@ -1,0 +1,43 @@
+@use '../_styles/variables' as *;
+@use '../_styles/mixins' as *;
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-4;
+  margin-bottom: $space-5;
+}
+
+.tile {
+  @include card;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  flex: 1 1 220px;
+  max-width: 320px;
+  padding: $space-4 $space-5;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $color-text-subtle;
+}
+
+.value {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  // Text tokens, not an accent colour: the number is text, not a data mark.
+  color: $color-text;
+  // Proportional figures on purpose. tabular-nums gives every digit the width
+  // of a zero, which reads loose at display sizes; it belongs in table columns.
+  font-variant-numeric: proportional-nums;
+}
+
+.hint {
+  font-size: 12px;
+  color: $color-text-subtle;
+}
