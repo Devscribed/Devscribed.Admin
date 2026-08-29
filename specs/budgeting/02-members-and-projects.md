@@ -1,0 +1,92 @@
+# Members and Projects
+
+This specification describes the core of the system we need to calculate our budget. It is **step 1** of the budgeting module: member and project management only.
+
+## Scope
+
+In scope: creating, editing, deleting and listing members and projects.
+
+Out of scope for this step (described in [01-summary.md](01-summary.md), to be specified later): client rates and fixed prices, hours, revenue, expenses, vacation accrual, bench cost, expense allocation between members, and profitability reporting. A member's budgeting model is stored (see 1.3) but drives no calculation yet.
+
+## Assumptions
+
+1. **Snapshot model.** The system stores the current state only — current members, current salaries, current project assignments. There is no history, no effective dating, and no per-month records. Editing a salary overwrites the previous value.
+2. **Current month only.** All figures are understood to describe the current month.
+3. **Currency.** USD only. No currency field, no conversion.
+4. **Local tool.** Runs on localhost. No authentication, no authorization, no deployment.
+
+# 1. Members
+
+Each member has the following fields.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| First Name | text | yes | |
+| Last Name | text | yes | |
+| Member Type | enum | yes | See 1.1 |
+| Employment Type | enum | yes | See 1.2 |
+| Budgeting Model | enum | no | See 1.3 |
+| Monthly Salary | decimal, USD | yes | Gross monthly salary. Zero or greater, two decimal places |
+| Project | reference to a project | no | At most one, see 1.4 |
+
+## 1.1 Member Type
+
+One of the four member kinds defined in [01-summary.md](01-summary.md):
+
+1. **Billable** — we charge a client for their hours.
+2. **Unbillable** — not charged for by design; helps across many projects at once.
+3. **Supporting** — helps the business run but is not directly involved in software development (accounting, legal, HR, sales, etc).
+4. **Bench** — temporarily without a project, but is a billable member by nature.
+
+Member Type is a stored field and is set explicitly when creating or editing a member. Moving a member on or off a project does not change their Member Type automatically.
+
+## 1.2 Employment Type
+
+One of:
+
+1. **US Employee**
+2. **US Contractor**
+3. **Foreign Contractor**
+
+This corresponds to the three tax categories listed in [01-summary.md](01-summary.md) section 2.5. In this step the field is stored and displayed only — no tax calculation is performed.
+
+## 1.3 Budgeting Model
+
+One of the six models defined in [01-summary.md](01-summary.md) section 3:
+
+1. **Outsource Hourly Rate**
+2. **Outsource Fixed Price**
+3. **Outstaff Hourly Rate**
+4. **Outstaff Fixed Price**
+5. **AI Hourly Rate**
+6. **AI Fixed Price**
+
+The field is optional, because it is meaningless for members we never charge a client for, such as Supporting members. It is stored and displayed only in this step — no rate, revenue, or expense coverage is calculated from it.
+
+## 1.4 Project Assignment
+
+Each member can be assigned to at most one project, or to no project at all. A member with no project simply has an empty project field.
+
+Member Type, Employment Type, Budgeting Model and project assignment are independent of one another. Any combination is allowed and saved without warning — for example, a Supporting member may hold a project, and a Bench member may have one too. The system records what is entered and does not enforce consistency between these fields.
+
+## 1.5 Operations
+
+1. **Add** a member with all fields above.
+2. **Edit** any field of an existing member, including changing their Member Type, Employment Type, Budgeting Model, salary, and project assignment.
+3. **Delete** a member. The member is removed permanently.
+4. **List** all members, showing every field.
+
+# 2. Projects
+
+Each project has the following fields.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| Name | text | yes | Unique across projects |
+
+## 2.1 Operations
+
+1. **Add** a project.
+2. **Edit** a project's name.
+3. **Delete** a project. Any members assigned to it become unassigned; members are never deleted along with a project.
+4. **List** all projects.
