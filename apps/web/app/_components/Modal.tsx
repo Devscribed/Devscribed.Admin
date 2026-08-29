@@ -12,6 +12,7 @@ interface ModalProps {
 
 export function Modal({ title, onClose, children, footer }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -25,9 +26,13 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
     document.body.style.overflow = 'hidden';
 
     // Move focus into the dialog so keyboard users are not left behind it.
-    const focusable = panelRef.current?.querySelector<HTMLElement>(
-      'input, select, textarea, button',
-    );
+    // Search the body before the whole panel: the close button sits in the
+    // header and would otherwise win on DOM order, so typing straight after
+    // opening would go nowhere instead of into the first field.
+    const selector = 'input, select, textarea, button';
+    const focusable =
+      bodyRef.current?.querySelector<HTMLElement>(selector) ??
+      panelRef.current?.querySelector<HTMLElement>(selector);
     focusable?.focus();
 
     return () => {
@@ -63,7 +68,9 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
             &times;
           </button>
         </header>
-        <div className={styles.body}>{children}</div>
+        <div className={styles.body} ref={bodyRef}>
+          {children}
+        </div>
         {footer ? <footer className={styles.footer}>{footer}</footer> : null}
       </div>
     </div>

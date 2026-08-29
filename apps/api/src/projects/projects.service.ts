@@ -1,10 +1,11 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { In, Not, Repository, type EntityManager } from 'typeorm';
 import type { ProjectDto } from 'shared';
 import { Project } from './project.entity';
 import { Member } from '../members/member.entity';
@@ -34,14 +35,18 @@ export class ProjectsService {
 
   async create(input: ProjectInputDto): Promise<ProjectDto> {
     await this.assertNameIsFree(input.name);
+    await this.assertMembersExist(input.memberIds);
+
     const saved = await this.projects.save(
       this.projects.create({ name: input.name, revenue: input.revenue }),
     );
+    await this.setMembers(saved.id, input.memberIds);
+
     return {
       id: saved.id,
       name: saved.name,
       revenue: saved.revenue,
-      memberCount: 0,
+      memberCount: input.memberIds.length,
     };
   }
 
@@ -51,9 +56,13 @@ export class ProjectsService {
       throw new NotFoundException(`Project ${id} not found`);
     }
     await this.assertNameIsFree(input.name, id);
+    await this.assertMembersExist(input.memberIds);
+
     project.name = input.name;
     project.revenue = input.revenue;
     const saved = await this.projects.save(project);
+    await this.setMembers(saved.id, input.memberIds);
+
     return {
       id: saved.id,
       name: saved.name,
@@ -70,6 +79,46 @@ export class ProjectsService {
     const result = await this.projects.delete({ id });
     if (!result.affected) {
       throw new NotFoundException(`Project ${id} not found`);
+    }
+  }
+
+  /**
+   * Makes the project's membership exactly `memberIds`.
+   *
+   * A member holds at most one project, so assigning someone here removes them
+   * from whichever project they were on before — that falls out of overwriting
+   * the single project column, no extra bookkeeping needed. Both writes run in
+   * one transaction so a failure cannot leave a half-applied assignment.
+   */
+  private async setMembers(
+    projectId: string,
+    memberIds: string[],
+  ): Promise<void> {
+    await this.projects.manager.transaction(async (tx: EntityManager) => {
+      const members = tx.getRepository(Member);
+
+      // Drop anyone currently on this project who is no longer selected.
+      await members.update(
+        {
+          projectId,
+          ...(memberIds.length > 0 ? { id: Not(In(memberIds)) } : {}),
+        },
+        { projectId: null },
+      );
+
+      if (memberIds.length > 0) {
+        await members.update({ id: In(memberIds) }, { projectId });
+      }
+    });
+  }
+
+  private async assertMembersExist(memberIds: string[]): Promise<void> {
+    if (memberIds.length === 0) {
+      return;
+    }
+    const found = await this.members.count({ where: { id: In(memberIds) } });
+    if (found !== new Set(memberIds).size) {
+      throw new BadRequestException('One or more members do not exist');
     }
   }
 

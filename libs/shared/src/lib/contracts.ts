@@ -12,6 +12,12 @@ export interface ProjectDto {
 export interface ProjectInput {
   name: string;
   revenue: number | null;
+  /**
+   * The members that should be on this project after saving. A member belongs
+   * to at most one project, so listing them here removes them from whichever
+   * project they were on before.
+   */
+  memberIds: string[];
 }
 
 /** The project as embedded in a member record. */

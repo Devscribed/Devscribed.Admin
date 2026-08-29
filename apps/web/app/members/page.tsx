@@ -107,6 +107,7 @@ export default function MembersPage() {
           <StatTile
             label="Members"
             value={String(members.length)}
+            testId="stat-members"
             hint={
               assignedCount > 0
                 ? `${assignedCount} on a project`
@@ -116,6 +117,7 @@ export default function MembersPage() {
           <StatTile
             label="Total per month"
             value={usd.format(totalSalary)}
+            testId="stat-total"
             hint="Gross salaries, USD"
           />
         </StatRow>

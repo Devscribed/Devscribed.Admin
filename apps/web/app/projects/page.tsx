@@ -1,15 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { ProjectDto, ProjectInput } from 'shared';
+import type { MemberDto, ProjectDto, ProjectInput } from 'shared';
 import { api, usd } from '../_lib/api';
 import { Button } from '../_components/Button';
 import { ConfirmDialog } from '../_components/ConfirmDialog';
+import { StatRow, StatTile } from '../_components/StatTile';
 import styles from '../_components/Table.module.scss';
 import { ProjectFormModal } from './ProjectFormModal';
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectDto[]>([]);
+  const [members, setMembers] = useState<MemberDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -19,7 +21,13 @@ export default function ProjectsPage() {
 
   const load = useCallback(async () => {
     try {
-      setProjects(await api.listProjects());
+      // Members are needed to populate the picker on the project form.
+      const [nextProjects, nextMembers] = await Promise.all([
+        api.listProjects(),
+        api.listMembers(),
+      ]);
+      setProjects(nextProjects);
+      setMembers(nextMembers);
       setError(null);
     } catch (loadError) {
       setError(
@@ -67,14 +75,25 @@ export default function ProjectsPage() {
     }
   };
 
+  const totalRevenue = projects.reduce(
+    (sum, project) => sum + (project.revenue ?? 0),
+    0,
+  );
+  const assignedMembers = projects.reduce(
+    (sum, project) => sum + project.memberCount,
+    0,
+  );
+  // Revenue is optional, so the total can understate. Say so on the tile
+  // rather than presenting a partial figure as if it were complete.
+  const missingRevenue = projects.filter(
+    (project) => project.revenue === null,
+  ).length;
+
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.heading}>
           <h1 className={styles.title}>Projects</h1>
-          {!loading ? (
-            <span className={styles.count}>{projects.length} total</span>
-          ) : null}
         </div>
         <Button
           variant="primary"
@@ -84,6 +103,31 @@ export default function ProjectsPage() {
           Add project
         </Button>
       </div>
+
+      {!loading ? (
+        <StatRow>
+          <StatTile
+            label="Projects"
+            value={String(projects.length)}
+            testId="stat-projects"
+            hint={
+              assignedMembers > 0
+                ? `${assignedMembers} members assigned`
+                : 'No members assigned'
+            }
+          />
+          <StatTile
+            label="Revenue per month"
+            value={usd.format(totalRevenue)}
+            testId="stat-revenue"
+            hint={
+              missingRevenue > 0
+                ? `${missingRevenue} of ${projects.length} have no revenue set`
+                : 'Across all projects, USD'
+            }
+          />
+        </StatRow>
+      ) : null}
 
       {error ? (
         <div className={styles.banner} role="alert">
@@ -157,6 +201,7 @@ export default function ProjectsPage() {
       {formOpen ? (
         <ProjectFormModal
           project={editing}
+          members={members}
           onSubmit={handleSubmit}
           onClose={closeForm}
         />

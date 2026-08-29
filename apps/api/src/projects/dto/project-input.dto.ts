@@ -1,8 +1,10 @@
 import {
+  IsArray,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -28,4 +30,10 @@ export class ProjectInputDto implements ProjectInput {
   @Max(999_999_999.99)
   @IsOptional()
   revenue: number | null = null;
+
+  /** Members that should be on this project after saving. */
+  @IsArray()
+  @IsUUID('4', { each: true, message: 'Members must be valid member ids' })
+  @IsOptional()
+  memberIds: string[] = [];
 }

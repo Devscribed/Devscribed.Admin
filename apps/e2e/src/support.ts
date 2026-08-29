@@ -29,7 +29,27 @@ export async function createProject(
   name: string,
 ): Promise<Identified> {
   const response = await request.post(`${API_URL}/projects`, {
-    data: { name },
+    data: { name, revenue: null, memberIds: [] },
+  });
+  return response.json();
+}
+
+export async function createMember(
+  request: APIRequestContext,
+  firstName: string,
+  lastName: string,
+  projectId: string | null = null,
+): Promise<Identified> {
+  const response = await request.post(`${API_URL}/members`, {
+    data: {
+      firstName,
+      lastName,
+      memberType: 'BILLABLE',
+      employmentType: 'US_EMPLOYEE',
+      budgetingModel: null,
+      monthlySalary: 1000,
+      projectId,
+    },
   });
   return response.json();
 }

@@ -1,20 +1,23 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import type { ProjectDto, ProjectInput } from 'shared';
+import type { MemberDto, ProjectDto, ProjectInput } from 'shared';
 import { Button } from '../_components/Button';
 import { Field } from '../_components/Field';
 import { Modal } from '../_components/Modal';
+import { MultiSelect } from '../_components/MultiSelect';
 import styles from './ProjectFormModal.module.scss';
 
 interface ProjectFormModalProps {
   project: ProjectDto | null;
+  members: MemberDto[];
   onSubmit: (input: ProjectInput) => Promise<void>;
   onClose: () => void;
 }
 
 export function ProjectFormModal({
   project,
+  members,
   onSubmit,
   onClose,
 }: ProjectFormModalProps) {
@@ -23,6 +26,16 @@ export function ProjectFormModal({
     project?.revenue === null || project?.revenue === undefined
       ? ''
       : String(project.revenue),
+  );
+  // Only an existing project starts with members ticked. Comparing
+  // `member.project?.id === project?.id` would match undefined against
+  // undefined on a new project and pre-select everyone who is unassigned.
+  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
+    project
+      ? members
+          .filter((member) => member.project?.id === project.id)
+          .map((member) => member.id)
+      : [],
   );
   const [nameError, setNameError] = useState<string | null>(null);
   const [revenueError, setRevenueError] = useState<string | null>(null);
@@ -67,7 +80,11 @@ export function ProjectFormModal({
     setBusy(true);
     setFormError(null);
     try {
-      await onSubmit({ name: name.trim(), revenue: parsedRevenue });
+      await onSubmit({
+        name: name.trim(),
+        revenue: parsedRevenue,
+        memberIds: selectedIds,
+      });
     } catch (submitError) {
       setFormError(
         submitError instanceof Error ? submitError.message : 'Failed to save',
@@ -131,6 +148,24 @@ export function ProjectFormModal({
             onChange={(event) => setRevenue(event.target.value)}
           />
         </Field>
+
+        <MultiSelect
+          label="Members"
+          testId="member-picker"
+          placeholder="Type a name to search..."
+          options={members.map((member) => ({
+            id: member.id,
+            label: `${member.firstName} ${member.lastName}`,
+            note:
+              member.project && member.project.id !== project?.id
+                ? `on ${member.project.name}`
+                : null,
+          }))}
+          selectedIds={selectedIds}
+          onChange={setSelectedIds}
+          emptyMessage="No members yet. Add members first, then assign them here."
+          hint="A member holds one project at a time, so picking someone here moves them off whichever project they are on now."
+        />
 
         {/* Allows Enter to submit without a visible duplicate button. */}
         <button type="submit" hidden />

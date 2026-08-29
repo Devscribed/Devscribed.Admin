@@ -1,0 +1,121 @@
+@use '../_styles/variables' as *;
+@use '../_styles/mixins' as *;
+
+.wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  gap: $space-2;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: $color-text-muted;
+}
+
+.count {
+  font-size: 12px;
+  color: $color-text-subtle;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-1;
+  margin: 0 0 $space-1;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  padding: 2px $space-1 2px $space-2;
+  font-size: 13px;
+  color: $color-accent-hover;
+  background: $color-accent-soft;
+  border: 1px solid rgba(47, 111, 235, 0.2);
+  border-radius: 999px;
+}
+
+.chipRemove {
+  border: none;
+  background: transparent;
+  color: $color-accent-hover;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+  border-radius: 999px;
+
+  &:hover {
+    background: rgba(47, 111, 235, 0.15);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.input {
+  @include control;
+}
+
+.listbox {
+  position: absolute;
+  // Sits directly under the input; the label row and chips push it down, so
+  // anchor to the bottom of the wrapper instead of a fixed offset.
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: $space-1 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  background: $color-surface;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-md;
+  box-shadow: $shadow-lg;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $space-3;
+  font-size: 14px;
+  color: $color-text;
+  cursor: pointer;
+}
+
+.highlighted {
+  background: $color-accent-soft;
+}
+
+.optionNote {
+  margin-left: auto;
+  font-size: 12px;
+  color: $color-text-subtle;
+  white-space: nowrap;
+}
+
+.message {
+  padding: $space-3;
+  font-size: 13px;
+  color: $color-text-subtle;
+}
+
+.hint {
+  font-size: 12px;
+  color: $color-text-subtle;
+}

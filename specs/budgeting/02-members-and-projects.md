@@ -67,6 +67,8 @@ The field is optional, because it is meaningless for members we never charge a c
 
 Each member can be assigned to at most one project, or to no project at all. A member with no project simply has an empty project field.
 
+The same assignment can be made from either side: on the member, by picking their project, or on the project, by picking its members (see 2.2). Both write the same single value, so the two views cannot disagree.
+
 Member Type, Employment Type, Budgeting Model and project assignment are independent of one another. Any combination is allowed and saved without warning — for example, a Supporting member may hold a project, and a Bench member may have one too. The system records what is entered and does not enforce consistency between these fields.
 
 ## 1.5 Operations
@@ -84,6 +86,7 @@ Each project has the following fields.
 | --- | --- | --- | --- |
 | Name | text | yes | Unique across projects |
 | Revenue | decimal, USD | no | See 2.1 |
+| Members | list of members | no | See 2.2 |
 
 ## 2.1 Revenue
 
@@ -94,9 +97,28 @@ recorded shows an empty value rather than zero, so "not known yet" stays
 distinguishable from "genuinely zero". In this step the figure is stored and
 displayed only; no profitability is calculated from it.
 
-## 2.2 Operations
+## 2.2 Members
 
-1. **Add** a project.
-2. **Edit** a project's name and revenue.
+A project's members can be picked directly on the project, as a multi-select over
+every member in the system. This is the same relationship described in 1.4, seen
+from the other side: assigning it here and assigning it on the member produce the
+same result, and the two views always agree.
+
+The control is a **search field**, not a list of every member: you type part of a
+name and pick from the matches, and each pick becomes a removable tag. A plain
+list does not stay usable once there are a hundred members to scroll through.
+
+Because a member holds **at most one project**, selecting a member who already
+belongs to another project moves them — they are removed from the old project as
+part of the same save. No member ever appears on two projects. Clearing a member
+from the list leaves them unassigned rather than deleting them.
+
+Each suggestion shows, next to any member currently on a different project, which
+project that is, so it is clear when a selection will move someone.
+
+## 2.3 Operations
+
+1. **Add** a project, optionally assigning members to it straight away.
+2. **Edit** a project's name, revenue, and members.
 3. **Delete** a project. Any members assigned to it become unassigned; members are never deleted along with a project.
-4. **List** all projects.
+4. **List** all projects, showing how many members each one has.
