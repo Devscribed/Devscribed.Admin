@@ -22,6 +22,64 @@ export async function resetDatabase(request: APIRequestContext): Promise<void> {
   for (const project of projects) {
     await request.delete(`${API_URL}/projects/${project.id}`);
   }
+
+  const expenses: Identified[] = await (
+    await request.get(`${API_URL}/expenses`)
+  ).json();
+  for (const expense of expenses) {
+    await request.delete(`${API_URL}/expenses/${expense.id}`);
+  }
+}
+
+interface SeedMember {
+  firstName: string;
+  lastName: string;
+  memberType?: string;
+  monthlySalary?: number;
+  projectId?: string | null;
+}
+
+/** Creates a member with control over type and salary, for dashboard maths. */
+export async function seedMember(
+  request: APIRequestContext,
+  member: SeedMember,
+): Promise<Identified> {
+  const response = await request.post(`${API_URL}/members`, {
+    data: {
+      firstName: member.firstName,
+      lastName: member.lastName,
+      memberType: member.memberType ?? 'BILLABLE',
+      employmentType: 'US_EMPLOYEE',
+      budgetingModel: null,
+      monthlySalary: member.monthlySalary ?? 1000,
+      projectId: member.projectId ?? null,
+    },
+  });
+  return response.json();
+}
+
+export async function seedProject(
+  request: APIRequestContext,
+  name: string,
+  revenue: number | null,
+): Promise<Identified> {
+  const response = await request.post(`${API_URL}/projects`, {
+    data: { name, revenue, memberIds: [] },
+  });
+  return response.json();
+}
+
+export async function seedExpense(
+  request: APIRequestContext,
+  name: string,
+  cost: number,
+  kind: 'MONTHLY' | 'PER_MEMBER',
+  coverage: string | null = null,
+): Promise<Identified> {
+  const response = await request.post(`${API_URL}/expenses`, {
+    data: { name, cost, kind, coverage },
+  });
+  return response.json();
 }
 
 export async function createProject(

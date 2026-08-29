@@ -5,8 +5,10 @@ import { usePathname } from 'next/navigation';
 import styles from './NavBar.module.scss';
 
 const LINKS = [
+  { href: '/dashboard', label: 'Dashboard' },
   { href: '/members', label: 'Members' },
   { href: '/projects', label: 'Projects' },
+  { href: '/expenses', label: 'Expenses' },
 ];
 
 export function NavBar() {

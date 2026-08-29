@@ -1,4 +1,11 @@
-import type { MemberDto, MemberInput, ProjectDto, ProjectInput } from 'shared';
+import type {
+  ExpenseDto,
+  ExpenseInput,
+  MemberDto,
+  MemberInput,
+  ProjectDto,
+  ProjectInput,
+} from 'shared';
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api';
@@ -83,6 +90,20 @@ export const api = {
     }),
   deleteProject: (id: string) =>
     request<void>(`/projects/${id}`, { method: 'DELETE' }),
+
+  listExpenses: () => request<ExpenseDto[]>('/expenses'),
+  createExpense: (input: ExpenseInput) =>
+    request<ExpenseDto>('/expenses', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  updateExpense: (id: string, input: ExpenseInput) =>
+    request<ExpenseDto>(`/expenses/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+  deleteExpense: (id: string) =>
+    request<void>(`/expenses/${id}`, { method: 'DELETE' }),
 };
 
 export const usd = new Intl.NumberFormat('en-US', {

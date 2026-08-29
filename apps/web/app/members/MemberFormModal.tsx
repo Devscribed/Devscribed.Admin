@@ -18,6 +18,7 @@ import {
 import { Button } from '../_components/Button';
 import { Field } from '../_components/Field';
 import { Modal } from '../_components/Modal';
+import { hasMoreThanTwoDecimals } from '../_lib/money';
 import styles from './MemberFormModal.module.scss';
 
 interface MemberFormModalProps {
@@ -66,7 +67,7 @@ export function MemberFormModal({
       next.monthlySalary = 'Monthly salary is required';
     } else if (salary < 0) {
       next.monthlySalary = 'Monthly salary cannot be negative';
-    } else if (Math.round(salary * 100) !== salary * 100) {
+    } else if (hasMoreThanTwoDecimals(monthlySalary)) {
       next.monthlySalary = 'At most 2 decimal places';
     }
     return next;

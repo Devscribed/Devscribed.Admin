@@ -1,0 +1,16 @@
+@use '../_styles/variables' as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.formError {
+  padding: $space-3;
+  border-radius: $radius-md;
+  background: $color-danger-soft;
+  border: 1px solid rgba(200, 55, 45, 0.25);
+  color: $color-danger-hover;
+  font-size: 13px;
+}

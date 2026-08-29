@@ -114,3 +114,31 @@
   color: $color-text-subtle;
   font-size: 14px;
 }
+
+.section + .section {
+  margin-top: $space-6;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+  margin-bottom: $space-3;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sectionNote {
+  font-size: 13px;
+  color: $color-text-subtle;
+}
+
+.table tfoot td {
+  border-top: 1px solid $color-border-strong;
+  font-weight: 600;
+  padding: $space-3 $space-4;
+}

@@ -265,3 +265,16 @@ test('focuses the first field when the dialog opens, not the close button', asyn
     'Typed Straight In',
   );
 });
+
+test('accepts a revenue that binary floating point rounds badly', async ({
+  page,
+}) => {
+  await page.getByTestId('add-project').click();
+  await page.getByLabel('Name', { exact: true }).fill('Odd Revenue');
+  await page.getByLabel('Revenue (USD)').fill('16.99');
+  await page.getByTestId('save-project').click();
+
+  await expect(page.getByRole('row', { name: /Odd Revenue/ })).toContainText(
+    '$16.99',
+  );
+});

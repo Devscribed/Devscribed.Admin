@@ -138,3 +138,19 @@ test('deleting a project unassigns its members but keeps them', async ({
   await expect(row).toBeVisible();
   await expect(row).toContainText('Unassigned');
 });
+
+test('accepts a salary that binary floating point rounds badly', async ({
+  page,
+}) => {
+  await page.goto('/members');
+
+  await page.getByTestId('add-member').click();
+  await page.getByLabel('First name').fill('Odd');
+  await page.getByLabel('Last name').fill('Salary');
+  await page.getByLabel('Monthly salary (USD)').fill('16.99');
+  await page.getByTestId('save-member').click();
+
+  await expect(page.getByRole('row', { name: /Odd Salary/ })).toContainText(
+    '$16.99',
+  );
+});

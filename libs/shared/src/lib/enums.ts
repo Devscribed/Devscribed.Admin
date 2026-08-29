@@ -56,3 +56,36 @@ export const BUDGETING_MODEL_LABELS: Record<BudgetingModel, string> = {
 export const MEMBER_TYPES = Object.values(MemberType);
 export const EMPLOYMENT_TYPES = Object.values(EmploymentType);
 export const BUDGETING_MODELS = Object.values(BudgetingModel);
+
+/**
+ * Expense groups from specs/budgeting/03-miscellaneous-expenses.md.
+ *
+ * Monthly expenses do not move when headcount does. Per-member expenses are
+ * spent for each person, so they scale with the team.
+ */
+export enum ExpenseKind {
+  Monthly = 'MONTHLY',
+  PerMember = 'PER_MEMBER',
+}
+
+/**
+ * Which budgeting models a per-member expense has to be covered under. Some are
+ * not covered on outstaff work, only on outsource.
+ */
+export enum ExpenseCoverage {
+  AllModels = 'ALL_MODELS',
+  OnlyOutsource = 'ONLY_OUTSOURCE',
+}
+
+export const EXPENSE_KIND_LABELS: Record<ExpenseKind, string> = {
+  [ExpenseKind.Monthly]: 'Monthly',
+  [ExpenseKind.PerMember]: 'Per member',
+};
+
+export const EXPENSE_COVERAGE_LABELS: Record<ExpenseCoverage, string> = {
+  [ExpenseCoverage.AllModels]: 'All models',
+  [ExpenseCoverage.OnlyOutsource]: 'Only outsource',
+};
+
+export const EXPENSE_KINDS = Object.values(ExpenseKind);
+export const EXPENSE_COVERAGES = Object.values(ExpenseCoverage);

@@ -1,0 +1,309 @@
+@use '../_styles/variables' as *;
+@use '../_styles/mixins' as *;
+
+.page {
+  max-width: $content-width;
+  margin: 0 auto;
+  padding: $space-6 $space-5 $space-7;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: $space-5;
+}
+
+.loading {
+  color: $color-text-subtle;
+  font-size: 14px;
+}
+
+.banner {
+  margin-bottom: $space-4;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  font-size: 14px;
+  background: $color-danger-soft;
+  border: 1px solid rgba(200, 55, 45, 0.25);
+  color: $color-danger-hover;
+}
+
+.columns {
+  display: grid;
+  // Members on the left, expenses and projects on the right, per spec 04.
+  grid-template-columns: 1fr 1fr;
+  gap: $space-5;
+  margin-bottom: $space-5;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rightColumn {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+}
+
+.card {
+  @include card;
+  padding: $space-5;
+}
+
+.cardTitle {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $color-text-subtle;
+  margin-bottom: $space-4;
+}
+
+.group + .group {
+  margin-top: $space-4;
+}
+
+// Each group's total is a number worth finding at a glance, so the header is a
+// banded row rather than a caption whispered beside the group name.
+.groupHeader {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $space-3;
+  margin-bottom: $space-1;
+  background: $color-bg;
+  border-radius: $radius-md;
+}
+
+.groupName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.groupCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 1px $space-2;
+  font-size: 12px;
+  font-weight: 600;
+  color: $color-text-muted;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.groupTotal {
+  margin-left: auto;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.group .row,
+.groupEmpty {
+  padding-left: $space-3;
+  padding-right: $space-3;
+}
+
+.groupEmpty {
+  padding-top: $space-2;
+  padding-bottom: $space-2;
+  font-size: 13px;
+  color: $color-text-subtle;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: $space-1 0;
+  font-size: 14px;
+}
+
+.amount {
+  // Columns of figures line up, so tabular here is right.
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muted {
+  color: $color-text-subtle;
+}
+
+.subtotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-3;
+  margin-top: $space-3;
+  padding-top: $space-2;
+  border-top: 1px solid $color-border;
+  font-size: 14px;
+  color: $color-text-muted;
+}
+
+.formula {
+  display: block;
+  font-size: 12px;
+  color: $color-text-subtle;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-3;
+  margin-top: $space-3;
+  padding-top: $space-3;
+  border-top: 1px solid $color-border-strong;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.profitTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    text-align: right;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $color-text-subtle;
+    padding: 0 $space-4 $space-2;
+    white-space: nowrap;
+  }
+
+  td {
+    text-align: right;
+    padding: $space-4 $space-4 0;
+    font-size: 16px;
+    color: $color-text-muted;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    border-top: 1px solid $color-border;
+    vertical-align: baseline;
+  }
+
+  th:first-child,
+  td:first-child {
+    text-align: left;
+    padding-left: 0;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
+}
+
+// Qualified with td: the `.profitTable td` rule above is a class plus an
+// element, so a bare `.profit` class loses to it on specificity and the hero
+// silently renders at the cell's own size.
+.profitTable td.profit {
+  // The one number this page leads with, so it is the hero figure: the stat
+  // tiles above are supporting context and must not out-shout the conclusion.
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: $color-text;
+  // Proportional figures: this is a headline value, not a column entry.
+  font-variant-numeric: proportional-nums;
+
+  @media (max-width: 720px) {
+    font-size: 32px;
+  }
+}
+
+.profitTable td.negative {
+  color: $color-danger;
+}
+
+.negative .lossTag,
+.lossTag {
+  // The minus sign carries the meaning; this label means colour is never the
+  // only signal that the month is under water.
+  display: inline-block;
+  margin-left: $space-2;
+  padding: 1px $space-2;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $color-danger-hover;
+  background: $color-danger-soft;
+  border-radius: $radius-sm;
+  vertical-align: middle;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.includeAll {
+  margin-bottom: $space-4;
+  padding: 2px $space-2;
+  border: 1px solid $color-border-strong;
+  border-radius: $radius-sm;
+  background: $color-surface;
+  font-size: 12px;
+  color: $color-text-muted;
+  cursor: pointer;
+
+  &:hover {
+    background: $color-bg;
+    color: $color-text;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.memberLabel {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.checkbox {
+  width: auto;
+  margin: 0;
+  accent-color: $color-accent;
+  cursor: pointer;
+  flex: none;
+}
+
+// An excluded member stays listed so they can be brought back, but reads as
+// not counting: the salary is struck through so it is clear the figure is not
+// in any total above.
+.excludedRow {
+  color: $color-text-subtle;
+}
+
+.excludedRow .amount {
+  text-decoration: line-through;
+}

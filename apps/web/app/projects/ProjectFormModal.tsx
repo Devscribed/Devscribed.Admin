@@ -6,6 +6,7 @@ import { Button } from '../_components/Button';
 import { Field } from '../_components/Field';
 import { Modal } from '../_components/Modal';
 import { MultiSelect } from '../_components/MultiSelect';
+import { hasMoreThanTwoDecimals } from '../_lib/money';
 import styles from './ProjectFormModal.module.scss';
 
 interface ProjectFormModalProps {
@@ -63,7 +64,7 @@ export function ProjectFormModal({
       } else if (parsedRevenue < 0) {
         setRevenueError('Revenue cannot be negative');
         invalid = true;
-      } else if (Math.round(parsedRevenue * 100) !== parsedRevenue * 100) {
+      } else if (hasMoreThanTwoDecimals(trimmedRevenue)) {
         setRevenueError('At most 2 decimal places');
         invalid = true;
       } else {
