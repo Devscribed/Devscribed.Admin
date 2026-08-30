@@ -4,7 +4,7 @@ The dashboard should show every member and their salary. It also should show all
 
 ## 1. Members List
 
-It should be a read-only list of all employees with their names and salaries on the left of the page. It should be divided into multiple groups: 
+It should be a list of all employees with their names and salaries on the left of the page. It is read-only apart from the salary, which can be edited in place (see below). It should be divided into multiple groups: 
 1. Billable Members
 2. Covered Members
 3. Unbillable Members
@@ -21,6 +21,8 @@ Unbillable Members should be divided into subgroups with each subgroup having it
 We also should have a total cost of all groups together and total number of all members together. 
 
 Every member should have checkbox near them checked by default which means that they are part of the calculations. But we should be able to deselect them and, if we do, they are excluded from all Dashboard calculations. The checkboxes are only affect dashboard calculations and not anything else in the system. 
+
+A member's salary can be edited without leaving the dashboard: double-click it and it becomes an input. Enter or clicking away saves, Escape cancels. Unlike the checkboxes above, this **does** change the member record — it is the same value the Members page shows — and every total on the dashboard updates with it. The same rules apply as anywhere else: not negative, at most two decimal places.
 
 # 1.1 Projected Budget
 

@@ -712,3 +712,77 @@ test('office is a flat figure, unaffected by excluding members', async ({
   await expect(page.getByTestId('office-total')).toContainText('$800.00');
   await expect(page.getByTestId('expenses-total')).toContainText('$3,200.00');
 });
+
+test('edits a salary in place and updates every total', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('members-total')).toContainText('$15,000.00');
+
+  const salary = page.getByRole('button', { name: /Salary for Ada Lovelace/ });
+  await salary.dblclick();
+
+  const input = page.getByRole('spinbutton', { name: 'Salary for Ada Lovelace' });
+  await expect(input).toBeFocused();
+  await input.fill('6000');
+  await input.press('Enter');
+
+  // Her group, the overall total and profitability all move by the 1000.
+  await expect(page.getByTestId('group-BILLABLE')).toContainText('$9,000.00');
+  await expect(page.getByTestId('members-total')).toContainText('$16,000.00');
+  await expect(page.getByTestId('stat-salaries')).toContainText('$16,000.00');
+  await expect(page.getByTestId('profit-value')).toContainText('$6,500.00');
+});
+
+test('escape cancels an in-place salary edit', async ({ page, request }) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+
+  await page.getByRole('button', { name: /Salary for Ada Lovelace/ }).dblclick();
+  const input = page.getByRole('spinbutton', { name: 'Salary for Ada Lovelace' });
+  await input.fill('99999');
+  await input.press('Escape');
+
+  await expect(page.getByTestId('members-total')).toContainText('$15,000.00');
+  await expect(
+    page.getByRole('button', { name: /Salary for Ada Lovelace/ }),
+  ).toContainText('$5,000.00');
+});
+
+test('rejects an invalid salary without saving it', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+
+  await page.getByRole('button', { name: /Salary for Ada Lovelace/ }).dblclick();
+  const input = page.getByRole('spinbutton', { name: 'Salary for Ada Lovelace' });
+  await input.fill('-100');
+  await input.press('Enter');
+
+  await expect(page.getByText('Salary cannot be negative')).toBeVisible();
+  await expect(page.getByTestId('members-total')).toContainText('$15,000.00');
+});
+
+test('an in-place edit really changes the member record', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await page.goto('/dashboard');
+
+  await page.getByRole('button', { name: /Salary for Ada Lovelace/ }).dblclick();
+  const input = page.getByRole('spinbutton', { name: 'Salary for Ada Lovelace' });
+  await input.fill('7500.50');
+  await input.press('Enter');
+  await expect(page.getByTestId('members-total')).toContainText('$17,500.50');
+
+  // Unlike the exclusion checkboxes, this is not dashboard-only state.
+  await page.goto('/members');
+  await expect(page.getByRole('row', { name: /Ada Lovelace/ })).toContainText(
+    '$7,500.50',
+  );
+});

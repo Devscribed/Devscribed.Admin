@@ -17,6 +17,7 @@ import {
   type ExclusionKind,
 } from '../_lib/exclusions';
 import { StatRow, StatTile } from '../_components/StatTile';
+import { EditableSalary } from './EditableSalary';
 import styles from './dashboard.module.scss';
 
 export default function DashboardPage() {
@@ -151,7 +152,16 @@ export default function DashboardPage() {
       isExcluded: excludedMembers.has(member.id),
       label: `${member.firstName} ${member.lastName}`,
       note: member.project?.name ?? null,
-      amount: usd.format(member.monthlySalary),
+      amount: (
+        <EditableSalary
+          member={member}
+          onSaved={(updated) =>
+            setMembers((current) =>
+              current.map((row) => (row.id === updated.id ? updated : row)),
+            )
+          }
+        />
+      ),
       ariaLabel: `Include ${member.firstName} ${member.lastName} in calculations`,
     });
 
