@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ExpensesModule } from '../expenses/expenses.module';
 import { MembersModule } from '../members/members.module';
+import { SettingsModule } from '../settings/settings.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { HealthController } from './health.controller';
 
@@ -27,6 +28,7 @@ import { HealthController } from './health.controller';
     ProjectsModule,
     MembersModule,
     ExpensesModule,
+    SettingsModule,
   ],
   controllers: [HealthController],
 })

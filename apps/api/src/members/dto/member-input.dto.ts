@@ -11,7 +11,12 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { BudgetingModel, EmploymentType, MemberType } from 'shared';
+import {
+  BudgetingModel,
+  EmploymentType,
+  MemberType,
+  UnbillableType,
+} from 'shared';
 import type { MemberInput } from 'shared';
 
 const trim = ({ value }: { value: unknown }) =>
@@ -36,11 +41,17 @@ export class MemberInputDto implements MemberInput {
   @IsEnum(EmploymentType)
   employmentType!: EmploymentType;
 
-  /** Optional, and independent of member type. */
+  /** Kept only for a Billable member; the service nulls it otherwise. */
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsEnum(BudgetingModel)
   @IsOptional()
   budgetingModel: BudgetingModel | null = null;
+
+  /** Kept only for an Unbillable member; the service nulls it otherwise. */
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsEnum(UnbillableType)
+  @IsOptional()
+  unbillableType: UnbillableType | null = null;
 
   /** Gross monthly salary in USD. */
   @IsNumber(

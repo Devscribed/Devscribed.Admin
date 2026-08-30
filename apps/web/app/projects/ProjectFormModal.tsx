@@ -114,7 +114,7 @@ export function ProjectFormModal({
         </>
       }
     >
-      <form onSubmit={handleSubmit} className={styles.form}>
+      <form onSubmit={handleSubmit} className={styles.form} noValidate>
         {formError ? (
           <p className={styles.formError} role="alert">
             {formError}

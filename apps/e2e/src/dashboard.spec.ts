@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { resetDatabase, seedExpense, seedMember, seedProject } from './support';
+import {
+  resetDatabase,
+  seedExpense,
+  seedMember,
+  seedProject,
+  seedSettings,
+} from './support';
 
 /**
  * A known set of numbers, so every total on the page can be checked by hand:
@@ -8,7 +14,8 @@ import { resetDatabase, seedExpense, seedMember, seedProject } from './support';
  *   revenue     20000 + 5000                     = 25000
  *   monthly     1500 + 500                       = 2000
  *   per member  100 x 5 members                  = 500
- *   expenses    2000 + 500                       = 2500
+ *   office      (left at its default)            = 0
+ *   expenses    2000 + 500 + 0                   = 2500
  *   profit      25000 - 15000 - 2500             = 7500
  */
 async function seedKnownData(request: Parameters<typeof seedMember>[0]) {
@@ -105,6 +112,7 @@ test('totals expenses, multiplying per-member cost by headcount', async ({
     '$100.00 × 5 members',
   );
   await expect(page.getByTestId('per-member-total')).toContainText('$500.00');
+  await expect(page.getByTestId('office-total')).toContainText('$0.00');
   await expect(page.getByTestId('expenses-total')).toContainText('$2,500.00');
 });
 
@@ -442,17 +450,265 @@ test('groups covered members in their own group, after billable', async ({
   await expect(covered).toContainText('$3,500.00');
 
   // Covered sits between Billable and Unbillable, as the spec lists it.
-  const headings = await page
+  const headers = page
     .getByTestId('members-panel')
-    .locator('[data-testid^="group-"]')
-    .allTextContents();
-  expect(headings[0]).toContain('Billable');
-  expect(headings[1]).toContain('Covered');
-  expect(headings[2]).toContain('Unbillable');
+    .locator('[data-testid^="group-"]');
+  await expect(headers).toHaveCount(5);
+  await expect(headers.nth(0)).toContainText('Billable');
+  await expect(headers.nth(1)).toContainText('Covered');
+  await expect(headers.nth(2)).toContainText('Unbillable');
 
   // And it counts toward the overall totals like any other group.
   await expect(page.getByTestId('members-total')).toContainText(
     'All members (3)',
   );
   await expect(page.getByTestId('members-total')).toContainText('$8,500.00');
+});
+
+test('breaks unbillable members into subgroups with their own totals', async ({
+  page,
+  request,
+}) => {
+  await seedMember(request, {
+    firstName: 'Mary',
+    lastName: 'Manager',
+    memberType: 'UNBILLABLE',
+    unbillableType: 'MANAGEMENT',
+    monthlySalary: 4000,
+  });
+  await seedMember(request, {
+    firstName: 'Dan',
+    lastName: 'Designer',
+    memberType: 'UNBILLABLE',
+    unbillableType: 'DESIGN',
+    monthlySalary: 3000,
+  });
+  await seedMember(request, {
+    firstName: 'Otto',
+    lastName: 'Other',
+    memberType: 'UNBILLABLE',
+    unbillableType: 'OTHERS',
+    monthlySalary: 2000,
+  });
+  await page.goto('/dashboard');
+
+  await expect(page.getByTestId('subgroup-MANAGEMENT')).toContainText(
+    '$4,000.00',
+  );
+  await expect(page.getByTestId('subgroup-DESIGN')).toContainText('$3,000.00');
+  await expect(page.getByTestId('subgroup-OTHERS')).toContainText('$2,000.00');
+
+  // The parent group still totals all three.
+  const unbillable = page.getByTestId('group-UNBILLABLE');
+  await expect(unbillable).toContainText('3');
+  await expect(unbillable).toContainText('$9,000.00');
+});
+
+test('an unbillable member with no type set counts as Others', async ({
+  page,
+  request,
+}) => {
+  await seedMember(request, {
+    firstName: 'Legacy',
+    lastName: 'Member',
+    memberType: 'UNBILLABLE',
+    monthlySalary: 1500,
+  });
+  await page.goto('/dashboard');
+
+  await expect(page.getByTestId('subgroup-OTHERS')).toContainText('$1,500.00');
+  await expect(page.getByTestId('subgroup-MANAGEMENT')).toContainText('$0.00');
+});
+
+test('excluding an unbillable member moves its subgroup total too', async ({
+  page,
+  request,
+}) => {
+  await seedMember(request, {
+    firstName: 'Mary',
+    lastName: 'Manager',
+    memberType: 'UNBILLABLE',
+    unbillableType: 'MANAGEMENT',
+    monthlySalary: 4000,
+  });
+  await seedMember(request, {
+    firstName: 'Mike',
+    lastName: 'Manager',
+    memberType: 'UNBILLABLE',
+    unbillableType: 'MANAGEMENT',
+    monthlySalary: 1000,
+  });
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('subgroup-MANAGEMENT')).toContainText(
+    '$5,000.00',
+  );
+
+  await page
+    .getByRole('checkbox', { name: 'Include Mary Manager in calculations' })
+    .uncheck();
+
+  await expect(page.getByTestId('subgroup-MANAGEMENT')).toContainText(
+    '$1,000.00',
+  );
+  await expect(page.getByTestId('group-UNBILLABLE')).toContainText('$1,000.00');
+});
+
+/**
+ * Projected budget, spec 04 section 1.1. Two billable members, so each
+ * per-billable-member budget in settings doubles.
+ */
+async function seedForProjections(
+  request: Parameters<typeof seedMember>[0],
+): Promise<void> {
+  await seedSettings(request, {
+    staffBudgetPerBillableMember: 100,
+    designBudgetPerBillableMember: 150,
+    managementBudgetPerBillableMember: 400,
+  });
+  await seedMember(request, {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    memberType: 'BILLABLE',
+    monthlySalary: 5000,
+  });
+  await seedMember(request, {
+    firstName: 'Alan',
+    lastName: 'Turing',
+    memberType: 'BILLABLE',
+    monthlySalary: 3000,
+  });
+  await seedMember(request, {
+    firstName: 'Sue',
+    lastName: 'Support',
+    memberType: 'SUPPORTING',
+    monthlySalary: 900,
+  });
+  await seedMember(request, {
+    firstName: 'Dan',
+    lastName: 'Designer',
+    memberType: 'UNBILLABLE',
+    unbillableType: 'DESIGN',
+    monthlySalary: 1000,
+  });
+}
+
+test('projects a budget from the billable headcount', async ({
+  page,
+  request,
+}) => {
+  await seedForProjections(request);
+  await page.goto('/dashboard');
+
+  // Staff budget 100 x 2 billable members.
+  await expect(page.getByTestId('projected-SUPPORTING')).toContainText(
+    'Projected $200.00',
+  );
+  // Design budget 150 x 2 billable members.
+  await expect(page.getByTestId('projected-DESIGN')).toContainText(
+    'Projected $300.00',
+  );
+  // Management budget 400 x 2 billable members.
+  await expect(page.getByTestId('projected-MANAGEMENT')).toContainText(
+    'Projected $800.00',
+  );
+  // The unbillable parent carries the sum of its subgroups: 800 + 300.
+  await expect(page.getByTestId('projected-UNBILLABLE')).toContainText(
+    'Projected $1,100.00',
+  );
+});
+
+test('shows no projection where the spec defines no rule', async ({
+  page,
+  request,
+}) => {
+  await seedForProjections(request);
+  await page.goto('/dashboard');
+
+  // Billable and Covered are defined as having none.
+  await expect(page.getByTestId('projected-BILLABLE')).toHaveCount(0);
+  await expect(page.getByTestId('projected-COVERED')).toHaveCount(0);
+  // Others and Bench have no rule and no setting behind them, so they show
+  // nothing rather than a confident zero.
+  await expect(page.getByTestId('projected-OTHERS')).toHaveCount(0);
+  await expect(page.getByTestId('projected-BENCH')).toHaveCount(0);
+});
+
+test('excluding a billable member shrinks the projections', async ({
+  page,
+  request,
+}) => {
+  await seedForProjections(request);
+  await page.goto('/dashboard');
+
+  await page
+    .getByRole('checkbox', { name: 'Include Ada Lovelace in calculations' })
+    .uncheck();
+
+  // One billable member left, so every projection halves.
+  await expect(page.getByTestId('projected-SUPPORTING')).toContainText(
+    'Projected $100.00',
+  );
+  await expect(page.getByTestId('projected-DESIGN')).toContainText(
+    'Projected $150.00',
+  );
+  await expect(page.getByTestId('projected-MANAGEMENT')).toContainText(
+    'Projected $400.00',
+  );
+});
+
+test('projections follow the settings', async ({ page, request }) => {
+  await seedForProjections(request);
+  await seedSettings(request, {
+    staffBudgetPerBillableMember: 250,
+    designBudgetPerBillableMember: 0,
+  });
+  await page.goto('/dashboard');
+
+  await expect(page.getByTestId('projected-SUPPORTING')).toContainText(
+    'Projected $500.00',
+  );
+  // A configured zero is a real answer and still shows, unlike an absent rule.
+  await expect(page.getByTestId('projected-DESIGN')).toContainText(
+    'Projected $0.00',
+  );
+});
+
+test('counts the office expense in the totals and in profitability', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await request.put('http://localhost:4001/api/expenses/office', {
+    data: { actualCost: 800 },
+  });
+  await page.goto('/dashboard');
+
+  await expect(page.getByTestId('office-total')).toContainText('$800.00');
+  // 2000 monthly + 500 per member + 800 office.
+  await expect(page.getByTestId('expenses-total')).toContainText('$3,300.00');
+  await expect(page.getByTestId('stat-expenses')).toContainText('$3,300.00');
+  await expect(page.getByTestId('stat-expenses')).toContainText('$800.00 office');
+
+  // 25000 revenue - 15000 salaries - 3300 expenses.
+  await expect(page.getByTestId('profit-value')).toContainText('$6,700.00');
+});
+
+test('office is a flat figure, unaffected by excluding members', async ({
+  page,
+  request,
+}) => {
+  await seedKnownData(request);
+  await request.put('http://localhost:4001/api/expenses/office', {
+    data: { actualCost: 800 },
+  });
+  await page.goto('/dashboard');
+
+  await page
+    .getByRole('checkbox', { name: 'Include Ada Lovelace in calculations' })
+    .uncheck();
+
+  // Per-member shrinks with headcount; office does not.
+  await expect(page.getByTestId('per-member-total')).toContainText('$400.00');
+  await expect(page.getByTestId('office-total')).toContainText('$800.00');
+  await expect(page.getByTestId('expenses-total')).toContainText('$3,200.00');
 });

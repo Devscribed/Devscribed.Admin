@@ -29,12 +29,28 @@ export async function resetDatabase(request: APIRequestContext): Promise<void> {
   for (const expense of expenses) {
     await request.delete(`${API_URL}/expenses/${expense.id}`);
   }
+
+  // Settings and the office expense are single rows rather than collections,
+  // so reset rather than delete: every spec starts from the documented state.
+  await request.put(`${API_URL}/settings`, { data: DEFAULT_SETTINGS });
+  await request.put(`${API_URL}/expenses/office`, { data: { actualCost: 0 } });
 }
+
+export const DEFAULT_SETTINGS = {
+  workingHoursPerMonth: 168,
+  averagePerMemberExpense: 0,
+  vacationSavingsPercent: 0,
+  staffBudgetPerBillableMember: 0,
+  officeBudgetPerBillableMember: 0,
+  designBudgetPerBillableMember: 0,
+  managementBudgetPerBillableMember: 0,
+};
 
 interface SeedMember {
   firstName: string;
   lastName: string;
   memberType?: string;
+  unbillableType?: string | null;
   monthlySalary?: number;
   projectId?: string | null;
 }
@@ -51,6 +67,7 @@ export async function seedMember(
       memberType: member.memberType ?? 'BILLABLE',
       employmentType: 'US_EMPLOYEE',
       budgetingModel: null,
+      unbillableType: member.unbillableType ?? null,
       monthlySalary: member.monthlySalary ?? 1000,
       projectId: member.projectId ?? null,
     },
@@ -105,9 +122,19 @@ export async function createMember(
       memberType: 'BILLABLE',
       employmentType: 'US_EMPLOYEE',
       budgetingModel: null,
+      unbillableType: null,
       monthlySalary: 1000,
       projectId,
     },
   });
   return response.json();
+}
+
+export async function seedSettings(
+  request: APIRequestContext,
+  values: Partial<typeof DEFAULT_SETTINGS>,
+): Promise<void> {
+  await request.put(`${API_URL}/settings`, {
+    data: { ...DEFAULT_SETTINGS, ...values },
+  });
 }

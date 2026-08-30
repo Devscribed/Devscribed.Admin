@@ -1,6 +1,10 @@
 import type {
   ExpenseDto,
   ExpenseInput,
+  OfficeExpenseDto,
+  OfficeExpenseInput,
+  SettingsDto,
+  SettingsInput,
   MemberDto,
   MemberInput,
   ProjectDto,
@@ -104,6 +108,20 @@ export const api = {
     }),
   deleteExpense: (id: string) =>
     request<void>(`/expenses/${id}`, { method: 'DELETE' }),
+
+  getOfficeExpense: () => request<OfficeExpenseDto>('/expenses/office'),
+  updateOfficeExpense: (input: OfficeExpenseInput) =>
+    request<OfficeExpenseDto>('/expenses/office', {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+
+  getSettings: () => request<SettingsDto>('/settings'),
+  updateSettings: (input: SettingsInput) =>
+    request<SettingsDto>('/settings', {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
 };
 
 export const usd = new Intl.NumberFormat('en-US', {

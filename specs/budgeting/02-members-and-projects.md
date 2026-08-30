@@ -62,7 +62,7 @@ One of the six models defined in [01-summary.md](01-summary.md) section 3:
 5. **AI Hourly Rate**
 6. **AI Fixed Price**
 
-The field is optional, because it is meaningless for members we never charge a client for, such as Supporting members. It is stored and displayed only in this step — no rate, revenue, or expense coverage is calculated from it.
+The field makes sense only for Billable Members and should only be available for Billable Members. 
 
 ## 1.4 Project Assignment
 
@@ -78,6 +78,16 @@ Member Type, Employment Type, Budgeting Model and project assignment are indepen
 2. **Edit** any field of an existing member, including changing their Member Type, Employment Type, Budgeting Model, salary, and project assignment.
 3. **Delete** a member. The member is removed permanently.
 4. **List** all members, showing every field.
+
+## 1.6 Unbillable Member Type
+
+Unbillable members can be one of the next types:
+
+1. **Management**
+2. **UI/UX Design**
+3. **Other**
+
+The field makes sense only for Unbillable Members and should only be available for Unbillable Members. 
 
 # 2. Projects
 

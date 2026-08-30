@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { resetDatabase } from './support';
+import { resetDatabase, seedMember, seedSettings } from './support';
 
 test.beforeEach(async ({ request, page }) => {
   await resetDatabase(request);
@@ -121,4 +121,100 @@ test('still rejects a third decimal place', async ({ page }) => {
   await page.getByTestId('save-expense').click();
 
   await expect(page.getByText('At most 2 decimal places')).toBeVisible();
+});
+
+test('derives the office budget from settings and billable headcount', async ({
+  page,
+  request,
+}) => {
+  await seedSettings(request, { officeBudgetPerBillableMember: 100 });
+  await seedMember(request, {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    memberType: 'BILLABLE',
+  });
+  await seedMember(request, {
+    firstName: 'Alan',
+    lastName: 'Turing',
+    memberType: 'BILLABLE',
+  });
+  // Only billable members drive the budget.
+  await seedMember(request, {
+    firstName: 'Sue',
+    lastName: 'Support',
+    memberType: 'SUPPORTING',
+  });
+  await page.reload();
+
+  await expect(page.getByTestId('office-budget')).toContainText('$200.00');
+  await expect(page.getByTestId('office-section')).toContainText(
+    '2 billable × $100.00',
+  );
+});
+
+test('saves the actual office expense and compares it to the budget', async ({
+  page,
+  request,
+}) => {
+  await seedSettings(request, { officeBudgetPerBillableMember: 100 });
+  await seedMember(request, {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    memberType: 'BILLABLE',
+  });
+  await page.reload();
+
+  await page.getByLabel('Actual expense (USD)').fill('60');
+  await page.getByTestId('save-office').click();
+  await expect(page.getByTestId('office-status')).toContainText(
+    '$40.00 of budget left',
+  );
+
+  await page.getByLabel('Actual expense (USD)').fill('150');
+  await page.getByTestId('save-office').click();
+  await expect(page.getByTestId('office-status')).toContainText(
+    'Over budget by $50.00',
+  );
+
+  // It persists, and is a single figure rather than a row in either table.
+  await page.reload();
+  await expect(page.getByLabel('Actual expense (USD)')).toHaveValue('150');
+  await expect(page.getByTestId('monthly-table')).toHaveCount(0);
+  await expect(page.getByTestId('per-member-table')).toHaveCount(0);
+});
+
+test('rejects a negative office expense', async ({ page }) => {
+  await page.getByLabel('Actual expense (USD)').fill('-5');
+  await page.getByTestId('save-office').click();
+
+  await expect(page.getByText('Office expense cannot be negative')).toBeVisible();
+});
+
+test('leads with an office tile alongside monthly and per member', async ({
+  page,
+  request,
+}) => {
+  await seedSettings(request, { officeBudgetPerBillableMember: 100 });
+  await seedMember(request, {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    memberType: 'BILLABLE',
+  });
+  await page.reload();
+
+  await page.getByLabel('Actual expense (USD)').fill('150');
+  await page.getByTestId('save-office').click();
+
+  const tile = page.getByTestId('stat-office');
+  await expect(tile).toContainText('$150.00');
+  await expect(tile).toContainText('$100.00 budget');
+  await expect(tile).toContainText('over by $50.00');
+
+  // Under budget reads the other way round.
+  await page.getByLabel('Actual expense (USD)').fill('40');
+  await page.getByTestId('save-office').click();
+  await expect(tile).toContainText('$60.00 left');
+
+  // The tile and the section below it never disagree.
+  await expect(page.getByTestId('office-budget')).toContainText('$100.00');
 });

@@ -5,6 +5,7 @@ import {
   BUDGETING_MODEL_LABELS,
   EMPLOYMENT_TYPE_LABELS,
   MEMBER_TYPE_LABELS,
+  UNBILLABLE_TYPE_LABELS,
   type MemberDto,
   type MemberInput,
   type ProjectDto,
@@ -156,7 +157,15 @@ export default function MembersPage() {
                     <td>
                       {member.firstName} {member.lastName}
                     </td>
-                    <td>{MEMBER_TYPE_LABELS[member.memberType]}</td>
+                    <td>
+                      {MEMBER_TYPE_LABELS[member.memberType]}
+                      {member.unbillableType ? (
+                        <span className={styles.muted}>
+                          {' '}
+                          &middot; {UNBILLABLE_TYPE_LABELS[member.unbillableType]}
+                        </span>
+                      ) : null}
+                    </td>
                     <td>{EMPLOYMENT_TYPE_LABELS[member.employmentType]}</td>
                     <td>
                       {member.budgetingModel ? (

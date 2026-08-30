@@ -1,7 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { MemberDto } from 'shared';
+import {
+  DEFAULT_UNBILLABLE_TYPE,
+  MemberType,
+  type BudgetingModel,
+  type MemberDto,
+  type UnbillableType,
+} from 'shared';
 import { Member } from './member.entity';
 import { Project } from '../projects/project.entity';
 import type { MemberInputDto } from './dto/member-input.dto';
@@ -27,7 +33,9 @@ export class MembersService {
 
   async create(input: MemberInputDto): Promise<MemberDto> {
     await this.assertProjectExists(input.projectId);
-    const saved = await this.members.save(this.members.create({ ...input }));
+    const saved = await this.members.save(
+      this.members.create(this.normalise(input)),
+    );
     return this.findOneOrFail(saved.id);
   }
 
@@ -37,7 +45,7 @@ export class MembersService {
       throw new NotFoundException(`Member ${id} not found`);
     }
     await this.assertProjectExists(input.projectId);
-    Object.assign(member, input);
+    Object.assign(member, this.normalise(input));
     await this.members.save(member);
     return this.findOneOrFail(id);
   }
@@ -70,6 +78,45 @@ export class MembersService {
     }
   }
 
+  /**
+   * A budgeting model only means something for a Billable member, and an
+   * unbillable type only for an Unbillable one. Rather than trusting the
+   * caller, clear whichever does not apply and default the unbillable type,
+   * so the stored row can never contradict the member's type.
+   */
+  private normalise(input: MemberInputDto) {
+    return {
+      ...input,
+      budgetingModel: this.budgetingModelFor(
+        input.memberType,
+        input.budgetingModel,
+      ),
+      unbillableType: this.unbillableTypeFor(
+        input.memberType,
+        input.unbillableType,
+      ),
+    };
+  }
+
+  private budgetingModelFor(
+    memberType: MemberType,
+    value: BudgetingModel | null,
+  ): BudgetingModel | null {
+    return memberType === MemberType.Billable ? value : null;
+  }
+
+  private unbillableTypeFor(
+    memberType: MemberType,
+    value: UnbillableType | null,
+  ): UnbillableType | null {
+    if (memberType !== MemberType.Unbillable) {
+      return null;
+    }
+    // Rows written before this field existed come back null; treat them as the
+    // default rather than as a missing value.
+    return value ?? DEFAULT_UNBILLABLE_TYPE;
+  }
+
   private toDto(row: Member): MemberDto {
     return {
       id: row.id,
@@ -77,7 +124,14 @@ export class MembersService {
       lastName: row.lastName,
       memberType: row.memberType,
       employmentType: row.employmentType,
-      budgetingModel: row.budgetingModel,
+      budgetingModel: this.budgetingModelFor(
+        row.memberType,
+        row.budgetingModel,
+      ),
+      unbillableType: this.unbillableTypeFor(
+        row.memberType,
+        row.unbillableType,
+      ),
       monthlySalary: Number(row.monthlySalary),
       project: row.project
         ? { id: row.project.id, name: row.project.name }

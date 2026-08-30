@@ -33,6 +33,26 @@ export enum BudgetingModel {
   AiFixed = 'AI_FIXED',
 }
 
+/**
+ * Kinds of unbillable member, from specs/budgeting/02-members-and-projects.md
+ * section 1.6. Only meaningful for a member whose type is Unbillable.
+ */
+export enum UnbillableType {
+  Management = 'MANAGEMENT',
+  Design = 'DESIGN',
+  Others = 'OTHERS',
+}
+
+export const DEFAULT_UNBILLABLE_TYPE = UnbillableType.Others;
+
+export const UNBILLABLE_TYPE_LABELS: Record<UnbillableType, string> = {
+  [UnbillableType.Management]: 'Management',
+  [UnbillableType.Design]: 'UI/UX Design',
+  [UnbillableType.Others]: 'Others',
+};
+
+export const UNBILLABLE_TYPES = Object.values(UnbillableType);
+
 export const MEMBER_TYPE_LABELS: Record<MemberType, string> = {
   [MemberType.Billable]: 'Billable',
   [MemberType.Covered]: 'Covered',
@@ -92,3 +112,12 @@ export const EXPENSE_COVERAGE_LABELS: Record<ExpenseCoverage, string> = {
 
 export const EXPENSE_KINDS = Object.values(ExpenseKind);
 export const EXPENSE_COVERAGES = Object.values(ExpenseCoverage);
+
+/**
+ * Average working hours in a month, from specs/budgeting/05-settings.md.
+ * A fixed choice rather than a free number: these are the only three values
+ * the business plans against.
+ */
+export const WORKING_HOURS_OPTIONS = [160, 168, 176];
+
+export const DEFAULT_WORKING_HOURS = 168;

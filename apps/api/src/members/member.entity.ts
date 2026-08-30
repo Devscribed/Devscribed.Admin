@@ -5,7 +5,12 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { BudgetingModel, EmploymentType, MemberType } from 'shared';
+import {
+  BudgetingModel,
+  EmploymentType,
+  MemberType,
+  UnbillableType,
+} from 'shared';
 import { numericTransformer } from '../common/numeric.transformer';
 import { Project } from '../projects/project.entity';
 
@@ -26,9 +31,13 @@ export class Member {
   @Column({ type: 'enum', enum: EmploymentType })
   employmentType!: EmploymentType;
 
-  /** Optional: meaningless for members we never charge a client for. */
+  /** Only meaningful for a Billable member; null for every other type. */
   @Column({ type: 'enum', enum: BudgetingModel, nullable: true })
   budgetingModel!: BudgetingModel | null;
+
+  /** Only meaningful for an Unbillable member; null for every other type. */
+  @Column({ type: 'enum', enum: UnbillableType, nullable: true })
+  unbillableType!: UnbillableType | null;
 
   /** Gross monthly salary in USD. */
   @Column({

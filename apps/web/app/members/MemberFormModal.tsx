@@ -8,12 +8,17 @@ import {
   EMPLOYMENT_TYPE_LABELS,
   MEMBER_TYPES,
   MEMBER_TYPE_LABELS,
+  UNBILLABLE_TYPES,
+  UNBILLABLE_TYPE_LABELS,
+  DEFAULT_UNBILLABLE_TYPE,
+  MemberType as MemberTypeEnum,
   type BudgetingModel,
   type EmploymentType,
   type MemberDto,
   type MemberInput,
   type MemberType,
   type ProjectDto,
+  type UnbillableType,
 } from 'shared';
 import { Button } from '../_components/Button';
 import { Field } from '../_components/Field';
@@ -47,12 +52,18 @@ export function MemberFormModal({
   const [budgetingModel, setBudgetingModel] = useState<BudgetingModel | ''>(
     member?.budgetingModel ?? '',
   );
+  const [unbillableType, setUnbillableType] = useState<UnbillableType>(
+    member?.unbillableType ?? DEFAULT_UNBILLABLE_TYPE,
+  );
   const [monthlySalary, setMonthlySalary] = useState(
     member ? String(member.monthlySalary) : '',
   );
   const [projectId, setProjectId] = useState(member?.project?.id ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+
+  const isBillable = memberType === MemberTypeEnum.Billable;
+  const isUnbillable = memberType === MemberTypeEnum.Unbillable;
 
   const validate = (): Errors => {
     const next: Errors = {};
@@ -89,7 +100,10 @@ export function MemberFormModal({
         lastName: lastName.trim(),
         memberType,
         employmentType,
-        budgetingModel: budgetingModel === '' ? null : budgetingModel,
+        // Each of these belongs to exactly one member type; send null for the
+        // others so the record cannot contradict itself.
+        budgetingModel: isBillable && budgetingModel !== '' ? budgetingModel : null,
+        unbillableType: isUnbillable ? unbillableType : null,
         monthlySalary: Number(monthlySalary),
         projectId: projectId === '' ? null : projectId,
       });
@@ -122,7 +136,7 @@ export function MemberFormModal({
         </>
       }
     >
-      <form onSubmit={handleSubmit} className={styles.form}>
+      <form onSubmit={handleSubmit} className={styles.form} noValidate>
         {errors.form ? (
           <p className={styles.formError} role="alert">
             {errors.form}
@@ -208,27 +222,51 @@ export function MemberFormModal({
               onChange={(event) => setMonthlySalary(event.target.value)}
             />
           </Field>
-          <Field
-            label="Budgeting model"
-            htmlFor="budgetingModel"
-            hint="Optional. Not used in any calculation yet."
-          >
-            <select
-              id="budgetingModel"
-              name="budgetingModel"
-              value={budgetingModel}
-              onChange={(event) =>
-                setBudgetingModel(event.target.value as BudgetingModel | '')
-              }
+          {isBillable ? (
+            <Field
+              label="Budgeting model"
+              htmlFor="budgetingModel"
+              hint="Only applies to billable members."
             >
-              <option value="">None</option>
-              {BUDGETING_MODELS.map((model) => (
-                <option key={model} value={model}>
-                  {BUDGETING_MODEL_LABELS[model]}
-                </option>
-              ))}
-            </select>
-          </Field>
+              <select
+                id="budgetingModel"
+                name="budgetingModel"
+                value={budgetingModel}
+                onChange={(event) =>
+                  setBudgetingModel(event.target.value as BudgetingModel | '')
+                }
+              >
+                <option value="">None</option>
+                {BUDGETING_MODELS.map((model) => (
+                  <option key={model} value={model}>
+                    {BUDGETING_MODEL_LABELS[model]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : null}
+          {isUnbillable ? (
+            <Field
+              label="Unbillable type"
+              htmlFor="unbillableType"
+              hint="Only applies to unbillable members."
+            >
+              <select
+                id="unbillableType"
+                name="unbillableType"
+                value={unbillableType}
+                onChange={(event) =>
+                  setUnbillableType(event.target.value as UnbillableType)
+                }
+              >
+                {UNBILLABLE_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {UNBILLABLE_TYPE_LABELS[type]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : null}
         </div>
 
         <Field

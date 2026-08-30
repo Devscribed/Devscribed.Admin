@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/members', label: 'Members' },
   { href: '/projects', label: 'Projects' },
   { href: '/expenses', label: 'Expenses' },
+  { href: '/settings', label: 'Settings' },
 ];
 
 export function NavBar() {

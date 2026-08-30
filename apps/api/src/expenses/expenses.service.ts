@@ -2,8 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ExpenseKind } from 'shared';
-import type { ExpenseDto } from 'shared';
+import type { ExpenseDto, OfficeExpenseDto } from 'shared';
 import { Expense } from './expense.entity';
+import { OFFICE_EXPENSE_ID, OfficeExpense } from './office-expense.entity';
 import type { ExpenseInputDto } from './dto/expense-input.dto';
 
 @Injectable()
@@ -11,7 +12,44 @@ export class ExpensesService {
   constructor(
     @InjectRepository(Expense)
     private readonly expenses: Repository<Expense>,
+    @InjectRepository(OfficeExpense)
+    private readonly office: Repository<OfficeExpense>,
   ) {}
+
+  async getOffice(): Promise<OfficeExpenseDto> {
+    const row = await this.ensureOfficeRow();
+    return { actualCost: Number(row.actualCost) };
+  }
+
+  async updateOffice(actualCost: number): Promise<OfficeExpenseDto> {
+    const row = await this.ensureOfficeRow();
+    row.actualCost = actualCost;
+    const saved = await this.office.save(row);
+    return { actualCost: Number(saved.actualCost) };
+  }
+
+  /** Creates the single office row on first use, as settings does. */
+  private async ensureOfficeRow(): Promise<OfficeExpense> {
+    const existing = await this.office.findOne({
+      where: { id: OFFICE_EXPENSE_ID },
+    });
+    if (existing) {
+      return existing;
+    }
+    try {
+      return await this.office.save(
+        this.office.create({ id: OFFICE_EXPENSE_ID, actualCost: 0 }),
+      );
+    } catch {
+      const raced = await this.office.findOne({
+        where: { id: OFFICE_EXPENSE_ID },
+      });
+      if (!raced) {
+        throw new Error('Could not create the office expense record');
+      }
+      return raced;
+    }
+  }
 
   async findAll(): Promise<ExpenseDto[]> {
     const rows = await this.expenses.find({

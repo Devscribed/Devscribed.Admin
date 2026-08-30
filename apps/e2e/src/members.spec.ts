@@ -169,3 +169,41 @@ test('offers Covered as a member type', async ({ page }) => {
     'Covered',
   );
 });
+
+test('offers unbillable type only for unbillable members', async ({ page }) => {
+  await page.goto('/members');
+  await page.getByTestId('add-member').click();
+
+  // Billable: a budgeting model, no unbillable type.
+  await page.getByLabel('Member type').selectOption('BILLABLE');
+  await expect(page.getByLabel('Budgeting model')).toBeVisible();
+  await expect(page.getByLabel('Unbillable type')).toHaveCount(0);
+
+  // Unbillable: the reverse, defaulting to Others.
+  await page.getByLabel('Member type').selectOption('UNBILLABLE');
+  await expect(page.getByLabel('Budgeting model')).toHaveCount(0);
+  await expect(page.getByLabel('Unbillable type')).toHaveValue('OTHERS');
+
+  // Neither applies to the other types.
+  await page.getByLabel('Member type').selectOption('SUPPORTING');
+  await expect(page.getByLabel('Budgeting model')).toHaveCount(0);
+  await expect(page.getByLabel('Unbillable type')).toHaveCount(0);
+});
+
+test('stores the unbillable type and shows it in the table', async ({
+  page,
+}) => {
+  await page.goto('/members');
+
+  await page.getByTestId('add-member').click();
+  await page.getByLabel('First name').fill('Mary');
+  await page.getByLabel('Last name').fill('Manager');
+  await page.getByLabel('Member type').selectOption('UNBILLABLE');
+  await page.getByLabel('Unbillable type').selectOption('MANAGEMENT');
+  await page.getByLabel('Monthly salary (USD)').fill('4000');
+  await page.getByTestId('save-member').click();
+
+  await expect(page.getByRole('row', { name: /Mary Manager/ })).toContainText(
+    'Unbillable · Management',
+  );
+});

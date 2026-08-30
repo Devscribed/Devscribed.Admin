@@ -322,3 +322,55 @@
   font-size: 12px;
   color: $color-text-subtle;
 }
+
+// Unbillable members break down further (spec 04 section 1). The subgroup band
+// is lighter than the group band above it and indented, so the hierarchy is
+// obvious without a second heavy header.
+.subgroup + .subgroup {
+  margin-top: $space-2;
+}
+
+.subgroupHeader {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-1 $space-3;
+  margin: $space-1 0;
+  border-left: 2px solid $color-border-strong;
+}
+
+.subgroupName {
+  font-size: 13px;
+  font-weight: 600;
+  color: $color-text-muted;
+}
+
+.subgroupTotal {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.subgroup .row,
+.subgroup .groupEmpty {
+  padding-left: $space-5;
+}
+
+// Projected budget sits beside the actual salary total. Labelled rather than
+// bare, because two money figures on one row are otherwise ambiguous, and
+// muted so the actual cost stays the headline.
+.projected {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: $color-text-subtle;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// With a projection present the total no longer needs to claim the space.
+.projected + .groupTotal,
+.projected + .subgroupTotal {
+  margin-left: $space-3;
+}

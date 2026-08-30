@@ -7,6 +7,7 @@ import {
   type ExpenseDto,
   type MemberDto,
   type ProjectDto,
+  type SettingsDto,
 } from 'shared';
 import { api, usd } from '../_lib/api';
 import { computeTotals, groupMembers } from '../_lib/dashboard';
@@ -22,20 +23,27 @@ export default function DashboardPage() {
   const [members, setMembers] = useState<MemberDto[]>([]);
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [expenses, setExpenses] = useState<ExpenseDto[]>([]);
+  const [settings, setSettings] = useState<SettingsDto | null>(null);
+  const [officeExpense, setOfficeExpense] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { excluded, toggle, includeAll } = useExclusions();
 
   const load = useCallback(async () => {
     try {
-      const [nextMembers, nextProjects, nextExpenses] = await Promise.all([
-        api.listMembers(),
-        api.listProjects(),
-        api.listExpenses(),
-      ]);
+      const [nextMembers, nextProjects, nextExpenses, nextSettings, office] =
+        await Promise.all([
+          api.listMembers(),
+          api.listProjects(),
+          api.listExpenses(),
+          api.getSettings(),
+          api.getOfficeExpense(),
+        ]);
       setMembers(nextMembers);
       setProjects(nextProjects);
       setExpenses(nextExpenses);
+      setSettings(nextSettings);
+      setOfficeExpense(office.actualCost);
       setError(null);
     } catch (loadError) {
       setError(
@@ -67,11 +75,12 @@ export default function DashboardPage() {
   const includedExpenses = expenses.filter((e) => !excludedExpenses.has(e.id));
   const includedProjects = projects.filter((p) => !excludedProjects.has(p.id));
 
-  const groups = groupMembers(members, excludedMembers);
+  const groups = groupMembers(members, excludedMembers, settings);
   const totals = computeTotals(
     includedMembers,
     includedProjects,
     includedExpenses,
+    officeExpense,
   );
   const billable =
     groups.find((group) => group.type === MemberType.Billable)?.count ?? 0;
@@ -135,6 +144,17 @@ export default function DashboardPage() {
     </li>
   );
 
+  const memberRow = (member: MemberDto) =>
+    toggleRow({
+      kind: 'members',
+      id: member.id,
+      isExcluded: excludedMembers.has(member.id),
+      label: `${member.firstName} ${member.lastName}`,
+      note: member.project?.name ?? null,
+      amount: usd.format(member.monthlySalary),
+      ariaLabel: `Include ${member.firstName} ${member.lastName} in calculations`,
+    });
+
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>Dashboard</h1>
@@ -166,9 +186,11 @@ export default function DashboardPage() {
           label="Expenses"
           value={usd.format(totals.totalExpenses)}
           testId="stat-expenses"
-          hint={`${usd.format(totals.monthlyExpenseTotal)} monthly + ${usd.format(
+          hint={`${usd.format(
+            totals.monthlyExpenseTotal,
+          )} monthly + ${usd.format(
             totals.perMemberExpenseForAll,
-          )} per member`}
+          )} per member + ${usd.format(totals.officeExpense)} office`}
         />
       </StatRow>
 
@@ -184,25 +206,57 @@ export default function DashboardPage() {
               >
                 <span className={styles.groupName}>{group.label}</span>
                 <span className={styles.groupCount}>{group.count}</span>
+                {group.projectedBudget !== null ? (
+                  <span
+                    className={styles.projected}
+                    data-testid={`projected-${group.type}`}
+                  >
+                    Projected {usd.format(group.projectedBudget)}
+                  </span>
+                ) : null}
                 <span className={styles.groupTotal}>
                   {usd.format(group.totalSalary)}
                 </span>
               </div>
               {group.members.length === 0 ? (
                 <p className={styles.groupEmpty}>None</p>
+              ) : group.subgroups ? (
+                group.subgroups.map((subgroup) => (
+                  <div key={subgroup.type} className={styles.subgroup}>
+                    <div
+                      className={styles.subgroupHeader}
+                      data-testid={`subgroup-${subgroup.type}`}
+                    >
+                      <span className={styles.subgroupName}>
+                        {subgroup.label}
+                      </span>
+                      <span className={styles.groupCount}>
+                        {subgroup.count}
+                      </span>
+                      {subgroup.projectedBudget !== null ? (
+                        <span
+                          className={styles.projected}
+                          data-testid={`projected-${subgroup.type}`}
+                        >
+                          Projected {usd.format(subgroup.projectedBudget)}
+                        </span>
+                      ) : null}
+                      <span className={styles.subgroupTotal}>
+                        {usd.format(subgroup.totalSalary)}
+                      </span>
+                    </div>
+                    {subgroup.members.length === 0 ? (
+                      <p className={styles.groupEmpty}>None</p>
+                    ) : (
+                      <ul className={styles.list}>
+                        {subgroup.members.map((member) => memberRow(member))}
+                      </ul>
+                    )}
+                  </div>
+                ))
               ) : (
                 <ul className={styles.list}>
-                  {group.members.map((member) =>
-                    toggleRow({
-                      kind: 'members',
-                      id: member.id,
-                      isExcluded: excludedMembers.has(member.id),
-                      label: `${member.firstName} ${member.lastName}`,
-                      note: member.project?.name ?? null,
-                      amount: usd.format(member.monthlySalary),
-                      ariaLabel: `Include ${member.firstName} ${member.lastName} in calculations`,
-                    }),
-                  )}
+                  {group.members.map((member) => memberRow(member))}
                 </ul>
               )}
             </div>
@@ -254,6 +308,13 @@ export default function DashboardPage() {
               </span>
               <span className={styles.amount}>
                 {usd.format(totals.perMemberExpenseForAll)}
+              </span>
+            </div>
+
+            <div className={styles.subtotal} data-testid="office-total">
+              <span>Office</span>
+              <span className={styles.amount}>
+                {usd.format(totals.officeExpense)}
               </span>
             </div>
 

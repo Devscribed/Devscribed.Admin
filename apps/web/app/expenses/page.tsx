@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   EXPENSE_COVERAGE_LABELS,
   ExpenseKind,
+  MemberType,
   type ExpenseDto,
   type ExpenseInput,
 } from 'shared';
@@ -13,9 +14,13 @@ import { ConfirmDialog } from '../_components/ConfirmDialog';
 import { StatRow, StatTile } from '../_components/StatTile';
 import styles from '../_components/Table.module.scss';
 import { ExpenseFormModal } from './ExpenseFormModal';
+import { OfficeExpenseSection } from './OfficeExpenseSection';
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<ExpenseDto[]>([]);
+  const [officeCost, setOfficeCost] = useState(0);
+  const [officeBudgetPerMember, setOfficeBudgetPerMember] = useState(0);
+  const [billableCount, setBillableCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formKind, setFormKind] = useState<ExpenseKind | null>(null);
@@ -25,7 +30,21 @@ export default function ExpensesPage() {
 
   const load = useCallback(async () => {
     try {
-      setExpenses(await api.listExpenses());
+      // The office budget is derived from settings and the billable headcount,
+      // so this page needs all three.
+      const [nextExpenses, office, settings, members] = await Promise.all([
+        api.listExpenses(),
+        api.getOfficeExpense(),
+        api.getSettings(),
+        api.listMembers(),
+      ]);
+      setExpenses(nextExpenses);
+      setOfficeCost(office.actualCost);
+      setOfficeBudgetPerMember(settings.officeBudgetPerBillableMember);
+      setBillableCount(
+        members.filter((member) => member.memberType === MemberType.Billable)
+          .length,
+      );
       setError(null);
     } catch (loadError) {
       setError(
@@ -81,6 +100,8 @@ export default function ExpensesPage() {
   );
   const monthlyTotal = monthly.reduce((sum, e) => sum + e.cost, 0);
   const perMemberTotal = perMember.reduce((sum, e) => sum + e.cost, 0);
+  const officeBudget = officeBudgetPerMember * billableCount;
+  const officeDifference = officeCost - officeBudget;
 
   const renderSection = (
     kind: ExpenseKind,
@@ -192,6 +213,22 @@ export default function ExpensesPage() {
             testId="stat-per-member"
             hint={`${perMember.length} costs, for every member`}
           />
+          <StatTile
+            label="Office"
+            value={usd.format(officeCost)}
+            testId="stat-office"
+            hint={
+              officeDifference > 0
+                ? `${usd.format(officeBudget)} budget · over by ${usd.format(
+                    officeDifference,
+                  )}`
+                : officeDifference < 0
+                  ? `${usd.format(officeBudget)} budget · ${usd.format(
+                      -officeDifference,
+                    )} left`
+                  : `${usd.format(officeBudget)} budget · exactly on budget`
+            }
+          />
         </StatRow>
       ) : null}
 
@@ -225,6 +262,16 @@ export default function ExpensesPage() {
             'Total per member',
             'per-member',
           )}
+          <OfficeExpenseSection
+            actualCost={officeCost}
+            availableBudget={officeBudget}
+            budgetPerBillableMember={officeBudgetPerMember}
+            billableCount={billableCount}
+            onSave={async (actualCost) => {
+              const updated = await api.updateOfficeExpense({ actualCost });
+              setOfficeCost(updated.actualCost);
+            }}
+          />
         </>
       )}
 
