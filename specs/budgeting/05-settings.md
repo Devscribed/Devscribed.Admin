@@ -10,4 +10,4 @@ Settings page allows us to set up some predefined settings for budget calculatio
 6. Design Budget Per Billable Member - budget that we have for designers per each billable member
 7. Management Budget Per Billable Member - budget that we have for designers per each billable member
 8. Profit Per Billable Member - budget that we have for designers per each billable member
-7. Management Budget Per Billable Member - budget that we have for unbillable management per each billable member
+9. AI Budget Per Billable Member - budget that we have for AI expenses per team member
